@@ -7,12 +7,13 @@ function Signup() {
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     username: "",
+    email: "",
     password: "",
     passwordConf: "",
   });
   const [ submitting, setSubmitting ] = useState(false)
 
-  const { username, password, passwordConf } = formData;
+  const { username, email, password, passwordConf } = formData;
 
   function handleChange(event){
     setError("");
@@ -20,22 +21,37 @@ function Signup() {
 
   }
 
+  function validateForm(){
+    if (!username.trim() || !email.trim() || !password || !passwordConf) {
+      return "All fields are required.";
+    }
+    if (password.length < 6) {
+      return "Password must be at least 6 characters.";
+    }
+    if (password !== passwordConf) {
+      return "Passwords do not match.";
+    }
+    return "";
+  }
 
   async function handleSubmit(event){
     event.preventDefault();
+
+    const validationError = validateForm();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
     try {
       setSubmitting(true)
-      await signUp(formData);
+      await signUp({ username: username.trim(), email: email.trim(), password });
       navigate('/sign-in')
     } catch (err) {
-      setError(err.response.data.message);
+      setError(err?.response?.data?.message || "Unable to sign up. Please try again.");
       setSubmitting(false)
     }
   }
-
-  function isFormInvalid(){
-    return !(username && password && password === passwordConf);
-  };
 
   return (
     <main>
@@ -54,6 +70,17 @@ function Signup() {
           />
         </div>
         <div>
+          <label htmlFor="email">Email:</label>
+          <input
+            type="email"
+            id="email"
+            value={email}
+            name="email"
+            onChange={handleChange}
+            required
+          />
+        </div>
+        <div>
           <label htmlFor="password">Password:</label>
           <input
             type="password"
@@ -61,6 +88,7 @@ function Signup() {
             value={password}
             name="password"
             onChange={handleChange}
+            minLength={6}
             required
           />
         </div>
@@ -76,8 +104,8 @@ function Signup() {
           />
         </div>
         <div>
-          <button disabled={isFormInvalid() || submitting}>{submitting ? 'Signing up...' : 'Sign Up'}</button>
-          <button onClick={() => navigate("/")}>Cancel</button>
+          <button type="submit" disabled={submitting}>{submitting ? 'Signing up...' : 'Sign Up'}</button>
+          <button type="button" onClick={() => navigate("/")}>Cancel</button>
         </div>
       </form>
     </main>
