@@ -148,8 +148,9 @@ function ClassroomsPage() {
             <ul>
               {visibleClassrooms.map((room) => (
                 <li key={room._id}>
-                  <h2>{room.name}</h2>
-                  <p>
+                  <h2>
+                    <Link to={`/classrooms/${room._id}`}>{room.name}</Link>
+                  </h2>                  <p>
                     {room.building}
                     {room.floor !== undefined && `, floor ${room.floor}`}
                   </p>
