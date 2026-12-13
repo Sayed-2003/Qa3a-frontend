@@ -1,0 +1,267 @@
+import { useEffect, useState } from "react";
+import {
+  createClassroom,
+  getClassrooms,
+  setClassroomStatus,
+  updateClassroom,
+} from "../services/classroomService";
+import { EQUIPMENT } from "../utils/equipment";
+
+const emptyEquipment = Object.fromEntries(EQUIPMENT.map(({ key }) => [key, false]));
+
+const emptyForm = {
+  name: "",
+  building: "",
+  floor: "",
+  capacity: "",
+  image: "",
+  description: "",
+  equipment: emptyEquipment,
+};
+
+function getErrorMessage(err, fallback) {
+  const data = err?.response?.data;
+  if (data?.error) return `${data.message || fallback}: ${data.error}`;
+  return data?.message || fallback;
+}
+
+function ManageClassroomsPage() {
+  const [classrooms, setClassrooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    async function loadClassrooms() {
+      try {
+        setClassrooms(await getClassrooms());
+      } catch (err) {
+        setError(getErrorMessage(err, "Unable to load classrooms."));
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadClassrooms();
+  }, []);
+
+  function handleChange(event) {
+    setError("");
+    setForm({ ...form, [event.target.name]: event.target.value });
+  }
+
+  function handleEquipmentChange(event) {
+    setForm({
+      ...form,
+      equipment: { ...form.equipment, [event.target.name]: event.target.checked },
+    });
+  }
+
+  function resetForm() {
+    setForm(emptyForm);
+    setEditingId(null);
+  }
+
+  function startEdit(room) {
+    setError("");
+    setEditingId(room._id);
+    setForm({
+      name: room.name,
+      building: room.building,
+      floor: room.floor === undefined ? "" : String(room.floor),
+      capacity: String(room.capacity),
+      image: room.image || "",
+      description: room.description || "",
+      equipment: { ...emptyEquipment, ...room.equipment },
+    });
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError("");
+    setSaving(true);
+
+    const payload = {
+      name: form.name,
+      building: form.building,
+      capacity: Number(form.capacity),
+      image: form.image,
+      description: form.description,
+      equipment: form.equipment,
+    };
+    if (form.floor !== "") payload.floor = Number(form.floor);
+
+    try {
+      if (editingId) {
+        const updated = await updateClassroom(editingId, payload);
+        setClassrooms(classrooms.map((room) => (room._id === editingId ? updated : room)));
+      } else {
+        const created = await createClassroom(payload);
+        setClassrooms([...classrooms, created]);
+      }
+      resetForm();
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to save the classroom."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleToggleMaintenance(room) {
+    setError("");
+    const nextStatus = room.status === "maintenance" ? "active" : "maintenance";
+
+    try {
+      const updated = await setClassroomStatus(room._id, nextStatus);
+      setClassrooms(classrooms.map((item) => (item._id === room._id ? updated : item)));
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to change the classroom status."));
+    }
+  }
+
+  return (
+    <main>
+      <h1>Manage Classrooms</h1>
+
+      <h2>{editingId ? "Edit classroom" : "Add classroom"}</h2>
+      <form onSubmit={handleSubmit}>
+        <div>
+          <label htmlFor="name">Name:</label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            value={form.name}
+            onChange={handleChange}
+            required
+          />
+        </div>
+        <div>
+          <label htmlFor="building">Building:</label>
+          <input
+            type="text"
+            id="building"
+            name="building"
+            value={form.building}
+            onChange={handleChange}
+            required
+          />
+        </div>
+        <div>
+          <label htmlFor="floor">Floor:</label>
+          <input
+            type="number"
+            id="floor"
+            name="floor"
+            value={form.floor}
+            onChange={handleChange}
+          />
+        </div>
+        <div>
+          <label htmlFor="capacity">Capacity:</label>
+          <input
+            type="number"
+            min="1"
+            id="capacity"
+            name="capacity"
+            value={form.capacity}
+            onChange={handleChange}
+            required
+          />
+        </div>
+        <div>
+          <label htmlFor="image">Image URL:</label>
+          <input
+            type="text"
+            id="image"
+            name="image"
+            value={form.image}
+            onChange={handleChange}
+          />
+        </div>
+        <div>
+          <label htmlFor="description">Description:</label>
+          <textarea
+            id="description"
+            name="description"
+            value={form.description}
+            onChange={handleChange}
+          />
+        </div>
+        <fieldset>
+          <legend>Equipment</legend>
+          {EQUIPMENT.map(({ key, label }) => (
+            <label key={key}>
+              <input
+                type="checkbox"
+                name={key}
+                checked={Boolean(form.equipment[key])}
+                onChange={handleEquipmentChange}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        <div>
+          <button disabled={saving}>
+            {saving ? "Saving..." : editingId ? "Save changes" : "Add classroom"}
+          </button>
+          {editingId && (
+            <button type="button" onClick={resetForm}>
+              Cancel edit
+            </button>
+          )}
+        </div>
+      </form>
+
+      {error && <p className="error">{error}</p>}
+
+      <h2>All classrooms</h2>
+      {loading && <p>Loading...</p>}
+      {!loading && classrooms.length === 0 && <p>No classrooms yet.</p>}
+      {classrooms.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Building</th>
+              <th>Floor</th>
+              <th>Capacity</th>
+              <th>Equipment</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {classrooms.map((room) => (
+              <tr key={room._id}>
+                <td>{room.name}</td>
+                <td>{room.building}</td>
+                <td>{room.floor ?? "-"}</td>
+                <td>{room.capacity}</td>
+                <td>
+                  {EQUIPMENT.filter(({ key }) => room.equipment?.[key])
+                    .map(({ label }) => label)
+                    .join(", ") || "None"}
+                </td>
+                <td>{room.status}</td>
+                <td>
+                  <button type="button" onClick={() => startEdit(room)}>
+                    Edit
+                  </button>
+                  <button type="button" onClick={() => handleToggleMaintenance(room)}>
+                    {room.status === "maintenance" ? "Set active" : "Set maintenance"}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </main>
+  );
+}
+
+export default ManageClassroomsPage;

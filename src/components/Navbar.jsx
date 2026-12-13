@@ -9,6 +9,9 @@ function Navbar({ user, handleLogout }) {
       ? 
       (<>
         <Link to='/dashboard'>Dashboard</Link>
+        {user.role === 'admin' && (
+          <Link to='/admin/classrooms'>Manage Classrooms</Link>
+        )}
       <button onClick={handleLogout}>Sign Out</button>
       </>) : 
       (<>

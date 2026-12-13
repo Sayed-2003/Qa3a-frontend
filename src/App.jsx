@@ -7,6 +7,7 @@ import SignInPage from "./pages/SigninPage";
 import Dashboard from "./pages/Dashboard";
 import ClassroomsPage from "./pages/ClassroomsPage";
 import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
+import ManageClassroomsPage from "./pages/ManageClassroomsPage";
 import { logout } from "./services/authService";
 
 function App() {
@@ -39,6 +40,18 @@ function App() {
         />
         <Route path="/classrooms" element={<ClassroomsPage />} />
         <Route path="/classrooms/:id" element={<ClassroomDetailsPage user={user} />} />
+        <Route
+          path="/admin/classrooms"
+          element={
+            !user ? (
+              <Navigate to="/sign-in" />
+            ) : user.role === "admin" ? (
+              <ManageClassroomsPage />
+            ) : (
+              <Navigate to="/" />
+            )
+          }
+        />
       </Routes>
     </div>
   );
