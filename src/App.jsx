@@ -5,6 +5,7 @@ import SignupPage from "./pages/SignupPage";
 import Homepage from "./pages/Homepage";
 import SignInPage from "./pages/SigninPage";
 import Dashboard from "./pages/Dashboard";
+import ClassroomsPage from "./pages/ClassroomsPage";
 import { logout } from "./services/authService";
 
 function App() {
@@ -35,6 +36,7 @@ function App() {
           path="/dashboard"
           element={user ? <Dashboard user={user} /> : <Navigate to="/sign-in" />}
         />
+        <Route path="/classrooms" element={<ClassroomsPage />} />
       </Routes>
     </div>
   );
