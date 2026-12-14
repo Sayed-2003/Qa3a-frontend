@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import ClassroomsPage from "./pages/ClassroomsPage";
 import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
 import ManageClassroomsPage from "./pages/ManageClassroomsPage";
+import ManageUsersPage from "./pages/ManageUsersPage"
 import { getUserFromToken, logout } from "./services/authService"
 
 function App() {
@@ -54,6 +55,14 @@ function App() {
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
               <ManageClassroomsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["admin"]}>
+              <ManageUsersPage user={user} />
             </ProtectedRoute>
           }
         />
