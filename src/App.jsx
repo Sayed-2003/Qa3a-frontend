@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useNavigate } from "react-router"
 import Navbar from "./components/Navbar";
+import ProtectedRoute from "./components/ProtectedRoute"
 import SignupPage from "./pages/SignupPage";
 import Homepage from "./pages/Homepage";
 import SignInPage from "./pages/SigninPage";
@@ -8,19 +9,23 @@ import Dashboard from "./pages/Dashboard";
 import ClassroomsPage from "./pages/ClassroomsPage";
 import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
 import ManageClassroomsPage from "./pages/ManageClassroomsPage";
-import { logout } from "./services/authService";
+import { getUserFromToken, logout } from "./services/authService"
 
 function App() {
-  function  getUserFromToken (){
-    const token = localStorage.getItem("token");
+  const [user, setUser] = useState(getUserFromToken)
+  const navigate = useNavigate()
 
-    if (!token) return null;
+  useEffect(() => {
+    if (!user?.exp) return
 
-    return JSON.parse(atob(token.split(".")[1]));
-  };
+    const timer = setTimeout(() => {
+      logout()
+      setUser(null)
+      navigate("/sign-in")
+    }, user.exp * 1000 - Date.now())
 
-
-  const [user, setUser] = useState(getUserFromToken());
+    return () => clearTimeout(timer)
+  }, [user, navigate])
 
   function handleLogout() {
     logout();
@@ -32,24 +37,24 @@ function App() {
       <Navbar user={user} handleLogout={handleLogout} />
       <Routes>
         <Route path="/" element={<Homepage />} />
-        <Route path="/sign-up" element={<SignupPage />} />
-        <Route path="/sign-in" element={<SignInPage setUser={setUser} />} />
+        <Route path="/sign-up" element={user ? <Navigate to="/dashboard" /> : <SignupPage />} />
+        <Route path="/sign-in" element={user ? <Navigate to="/dashboard" /> : <SignInPage setUser={setUser} />} />
         <Route
           path="/dashboard"
-          element={user ? <Dashboard user={user} /> : <Navigate to="/sign-in" />}
+          element={
+            <ProtectedRoute user={user}>
+              <Dashboard user={user} />
+            </ProtectedRoute>
+          }
         />
         <Route path="/classrooms" element={<ClassroomsPage />} />
         <Route path="/classrooms/:id" element={<ClassroomDetailsPage user={user} />} />
         <Route
           path="/admin/classrooms"
           element={
-            !user ? (
-              <Navigate to="/sign-in" />
-            ) : user.role === "admin" ? (
+            <ProtectedRoute user={user} allowedRoles={["admin"]}>
               <ManageClassroomsPage />
-            ) : (
-              <Navigate to="/" />
-            )
+            </ProtectedRoute>
           }
         />
       </Routes>
