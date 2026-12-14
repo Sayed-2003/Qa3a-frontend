@@ -1,34 +1,41 @@
-// src/components/SignInForm/SignInForm.jsx
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { signIn } from '../services/authService'
 
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
-
-import { signIn } from '../services/authService';
-
-
-const SignInForm = ({ setUser }) => {
-  const navigate = useNavigate();
-  const [error, setError] = useState('');
+function SignIn({ setUser }) {
+  const navigate = useNavigate()
+  const [error, setError] = useState('')
   const [formData, setFormData] = useState({
     username: '',
     password: '',
-  });
+  })
+  const [submitting, setSubmitting] = useState(false)
+
+  const { username, password } = formData
 
   function handleChange(event){
-    setFormData({ ...formData, [event.target.name]: event.target.value });
+    setError('')
+    setFormData({ ...formData, [event.target.name]: event.target.value })
   }
 
   async function handleSubmit(event){
-    event.preventDefault();
-    try {
-      const signedInUser = await signIn(formData);
+    event.preventDefault()
 
-      setUser(signedInUser);
-      navigate('/dashboard');
-    } catch (err) {
-      setError(err?.response?.data?.message || 'Unable to sign in. Please try again.');
+    if (!username.trim() || !password) {
+      setError('Username and password are required.')
+      return
     }
-  };
+
+    try {
+      setSubmitting(true)
+      const signedInUser = await signIn({ username: username.trim(), password })
+      setUser(signedInUser)
+      navigate('/dashboard')
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Unable to sign in. Please try again.')
+      setSubmitting(false)
+    }
+  }
 
   return (
     <main>
@@ -36,12 +43,12 @@ const SignInForm = ({ setUser }) => {
       <p className='error'>{error}</p>
       <form autoComplete='off' onSubmit={handleSubmit}>
         <div>
-          <label htmlFor='email'>Username:</label>
+          <label htmlFor='username'>Username:</label>
           <input
             type='text'
             autoComplete='off'
             id='username'
-            value={formData.username}
+            value={username}
             name='username'
             onChange={handleChange}
             required
@@ -53,19 +60,19 @@ const SignInForm = ({ setUser }) => {
             type='password'
             autoComplete='off'
             id='password'
-            value={formData.password}
+            value={password}
             name='password'
             onChange={handleChange}
             required
           />
         </div>
         <div>
-          <button>Sign In</button>
+          <button type='submit' disabled={submitting}>{submitting ? 'Signing in...' : 'Sign In'}</button>
           <button type='button' onClick={() => navigate('/')}>Cancel</button>
         </div>
       </form>
     </main>
-  );
-};
+  )
+}
 
-export default SignInForm;
+export default SignIn

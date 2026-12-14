@@ -1,54 +1,54 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import { signUp } from "../services/authService";
+import { useState } from "react"
+import { useNavigate } from "react-router"
+import { signUp } from "../services/authService"
 
 function Signup() {
-  const navigate = useNavigate();
-  const [error, setError] = useState("");
+  const navigate = useNavigate()
+  const [error, setError] = useState("")
   const [formData, setFormData] = useState({
     username: "",
     email: "",
     password: "",
     passwordConf: "",
-  });
+  })
   const [ submitting, setSubmitting ] = useState(false)
 
-  const { username, email, password, passwordConf } = formData;
+  const { username, email, password, passwordConf } = formData
 
   function handleChange(event){
-    setError("");
-    setFormData({ ...formData, [event.target.name]: event.target.value });
+    setError("")
+    setFormData({ ...formData, [event.target.name]: event.target.value })
 
   }
 
   function validateForm(){
     if (!username.trim() || !email.trim() || !password || !passwordConf) {
-      return "All fields are required.";
+      return "All fields are required."
     }
     if (password.length < 6) {
-      return "Password must be at least 6 characters.";
+      return "Password must be at least 6 characters."
     }
     if (password !== passwordConf) {
-      return "Passwords do not match.";
+      return "Passwords do not match."
     }
-    return "";
+    return ""
   }
 
   async function handleSubmit(event){
-    event.preventDefault();
+    event.preventDefault()
 
-    const validationError = validateForm();
+    const validationError = validateForm()
     if (validationError) {
-      setError(validationError);
-      return;
+      setError(validationError)
+      return
     }
 
     try {
       setSubmitting(true)
-      await signUp({ username: username.trim(), email: email.trim(), password });
+      await signUp({ username: username.trim(), email: email.trim(), password })
       navigate('/sign-in')
     } catch (err) {
-      setError(err?.response?.data?.message || "Unable to sign up. Please try again.");
+      setError(err?.response?.data?.message || "Unable to sign up. Please try again.")
       setSubmitting(false)
     }
   }
@@ -109,6 +109,6 @@ function Signup() {
         </div>
       </form>
     </main>
-  );
+  )
 }
-export default Signup;
+export default Signup
