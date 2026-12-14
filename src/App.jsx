@@ -10,6 +10,8 @@ import ClassroomsPage from "./pages/ClassroomsPage";
 import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
 import ManageClassroomsPage from "./pages/ManageClassroomsPage";
 import ManageUsersPage from "./pages/ManageUsersPage"
+import MyAttendancePage from "./pages/MyAttendancePage"
+import AttendancePage from "./pages/AttendancePage"
 import { getUserFromToken, logout } from "./services/authService"
 
 function App() {
@@ -63,6 +65,22 @@ function App() {
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
               <ManageUsersPage user={user} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance/me"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
+              <MyAttendancePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["instructor", "admin"]}>
+              <AttendancePage user={user} />
             </ProtectedRoute>
           }
         />

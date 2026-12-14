@@ -1,0 +1,198 @@
+import { useEffect, useState } from "react"
+import { deleteAttendance, getAttendance, updateAttendance } from "../services/attendanceService"
+import { getClassrooms } from "../services/classroomService"
+
+const STATUSES = ["present", "late", "absent"]
+
+function getErrorMessage(err, fallback) {
+  return err?.response?.data?.message || fallback
+}
+
+function formatDate(value) {
+  return value ? value.slice(0, 10) : "-"
+}
+
+function formatTime(value) {
+  return value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-"
+}
+
+function AttendanceRow({ record, isAdmin, onUpdate, onDelete }) {
+  const [notes, setNotes] = useState(record.notes || "")
+  const [saving, setSaving] = useState(false)
+
+  async function save(data) {
+    setSaving(true)
+    await onUpdate(record._id, data)
+    setSaving(false)
+  }
+
+  const person = record.student || record.user
+
+  return (
+    <tr>
+      <td>{formatDate(record.date)}</td>
+      <td>{person?.username || "-"}</td>
+      <td>{record.classroom?.name || "-"}</td>
+      <td>{record.booking ? `${record.booking.startTime} - ${record.booking.endTime}` : "-"}</td>
+      <td>
+        <select
+          aria-label={`Status for ${person?.username || "record"}`}
+          value={record.status}
+          disabled={saving}
+          onChange={(event) => save({ status: event.target.value })}
+        >
+          {STATUSES.map((status) => (
+            <option key={status} value={status}>{status}</option>
+          ))}
+        </select>
+      </td>
+      <td>{formatTime(record.checkInTime)} ({record.method})</td>
+      <td>
+        <input
+          type="text"
+          aria-label={`Notes for ${person?.username || "record"}`}
+          maxLength={200}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+        />
+        <button type="button" disabled={saving} onClick={() => save({ notes })}>
+          Save
+        </button>
+      </td>
+      <td>{record.markedBy?.username || "-"}</td>
+      {isAdmin && (
+        <td>
+          <button type="button" disabled={saving} onClick={() => onDelete(record)}>
+            Delete
+          </button>
+        </td>
+      )}
+    </tr>
+  )
+}
+
+function AttendancePage({ user }) {
+  const [records, setRecords] = useState([])
+  const [classrooms, setClassrooms] = useState([])
+  const [filters, setFilters] = useState({ classroom: "", date: "", status: "" })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  const isAdmin = user.role === "admin"
+
+  useEffect(() => {
+    async function loadClassrooms() {
+      try {
+        setClassrooms(await getClassrooms())
+      } catch (err) {
+        setError(getErrorMessage(err, "Unable to load classrooms."))
+      }
+    }
+
+    loadClassrooms()
+  }, [])
+
+  useEffect(() => {
+    async function loadRecords() {
+      setLoading(true)
+      try {
+        const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value))
+        setRecords(await getAttendance(params))
+      } catch (err) {
+        setError(getErrorMessage(err, "Unable to load attendance."))
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadRecords()
+  }, [filters])
+
+  function handleFilterChange(event) {
+    setError("")
+    setFilters({ ...filters, [event.target.name]: event.target.value })
+  }
+
+  async function handleUpdate(id, data) {
+    setError("")
+    try {
+      const updated = await updateAttendance(id, data)
+      setRecords((current) => current.map((record) => (record._id === id ? updated : record)))
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to update the attendance."))
+    }
+  }
+
+  async function handleDelete(record) {
+    const person = record.student || record.user
+    if (!window.confirm(`Delete the attendance of ${person?.username || "this user"}?`)) return
+
+    setError("")
+    try {
+      await deleteAttendance(record._id)
+      setRecords((current) => current.filter((item) => item._id !== record._id))
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to delete the attendance."))
+    }
+  }
+
+  return (
+    <main>
+      <h1>Attendance</h1>
+
+      <div>
+        <label htmlFor="classroom">Classroom:</label>
+        <select id="classroom" name="classroom" value={filters.classroom} onChange={handleFilterChange}>
+          <option value="">All</option>
+          {classrooms.map((room) => (
+            <option key={room._id} value={room._id}>{room.name}</option>
+          ))}
+        </select>
+        <label htmlFor="date">Date:</label>
+        <input type="date" id="date" name="date" value={filters.date} onChange={handleFilterChange} />
+        <label htmlFor="status">Status:</label>
+        <select id="status" name="status" value={filters.status} onChange={handleFilterChange}>
+          <option value="">All</option>
+          {STATUSES.map((status) => (
+            <option key={status} value={status}>{status}</option>
+          ))}
+        </select>
+      </div>
+
+      {error && <p className="error">{error}</p>}
+
+      {loading && <p>Loading...</p>}
+      {!loading && records.length === 0 && <p>No attendance records found.</p>}
+      {!loading && records.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Student</th>
+              <th>Classroom</th>
+              <th>Time</th>
+              <th>Status</th>
+              <th>Checked in</th>
+              <th>Notes</th>
+              <th>Marked by</th>
+              {isAdmin && <th>Delete</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {records.map((record) => (
+              <AttendanceRow
+                key={record._id}
+                record={record}
+                isAdmin={isAdmin}
+                onUpdate={handleUpdate}
+                onDelete={handleDelete}
+              />
+            ))}
+          </tbody>
+        </table>
+      )}
+    </main>
+  )
+}
+
+export default AttendancePage
