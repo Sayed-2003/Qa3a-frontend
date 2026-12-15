@@ -30,6 +30,21 @@ async function deleteAttendance(id) {
   return response.data
 }
 
+async function fetchClassroomQrCode(classroomId) {
+  const response = await api.get(`/attendance/qr-code/${classroomId}`)
+  return response.data
+}
+
+async function regenerateClassroomQrCode(classroomId) {
+  const response = await api.put(`/attendance/qr-code/${classroomId}`)
+  return response.data
+}
+
+async function createQrCheckIn(checkInBody) {
+  const response = await api.post('/attendance/qr-check-in', checkInBody)
+  return response.data
+}
+
 export {
   getMyUpcomingBookings,
   checkIn,
@@ -37,4 +52,7 @@ export {
   getAttendance,
   updateAttendance,
   deleteAttendance,
+  fetchClassroomQrCode,
+  regenerateClassroomQrCode,
+  createQrCheckIn,
 }

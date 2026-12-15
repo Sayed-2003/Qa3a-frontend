@@ -5,3 +5,14 @@
 nav a{
     margin-right: 10px
 }
+.qr-poster {
+  text-align: center;
+  padding: 20px;
+}
+
+@media print {
+  nav,
+  .no-print {
+    display: none;
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router"
+import { Navigate, Route, Routes, useNavigate, useLocation } from "react-router"
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute"
 import SignupPage from "./pages/SignupPage";
@@ -12,11 +12,14 @@ import ManageClassroomsPage from "./pages/ManageClassroomsPage";
 import ManageUsersPage from "./pages/ManageUsersPage"
 import MyAttendancePage from "./pages/MyAttendancePage"
 import AttendancePage from "./pages/AttendancePage"
+import ClassroomQrPage from "./pages/ClassroomQrPage"
+import CheckInPage from "./pages/CheckInPage"
 import { getUserFromToken, logout } from "./services/authService"
 
 function App() {
   const [user, setUser] = useState(getUserFromToken)
   const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => {
     if (!user?.exp) return
@@ -41,7 +44,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Homepage />} />
         <Route path="/sign-up" element={user ? <Navigate to="/dashboard" /> : <SignupPage />} />
-        <Route path="/sign-in" element={user ? <Navigate to="/dashboard" /> : <SignInPage setUser={setUser} />} />
+        <Route path="/sign-in" element={user ? <Navigate to={location.state?.from || "/dashboard"} /> : <SignInPage setUser={setUser} />} />
         <Route
           path="/dashboard"
           element={
@@ -57,6 +60,22 @@ function App() {
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
               <ManageClassroomsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/classrooms/:classroomId/qr"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["admin"]}>
+              <ClassroomQrPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/check-in"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
+              <CheckInPage />
             </ProtectedRoute>
           }
         />
