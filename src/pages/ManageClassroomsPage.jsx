@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router"
 import {
   createClassroom,
   getClassrooms,
@@ -254,6 +255,7 @@ function ManageClassroomsPage() {
                   <button type="button" onClick={() => handleToggleMaintenance(room)}>
                     {room.status === "maintenance" ? "Set active" : "Set maintenance"}
                   </button>
+                  <Link to={`/admin/classrooms/${room._id}/qr`}>QR code</Link>
                 </td>
               </tr>
             ))}

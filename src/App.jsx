@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes, useNavigate } from "react-router"
+import { Navigate, Route, Routes, useNavigate, useLocation } from "react-router"
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute"
 import SignupPage from "./pages/SignupPage";
@@ -10,11 +10,17 @@ import ClassroomsPage from "./pages/ClassroomsPage";
 import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
 import ManageClassroomsPage from "./pages/ManageClassroomsPage";
 import ManageUsersPage from "./pages/ManageUsersPage"
+import MyAttendancePage from "./pages/MyAttendancePage"
+import AttendancePage from "./pages/AttendancePage"
+import ClassroomQrPage from "./pages/ClassroomQrPage"
+import CheckInPage from "./pages/CheckInPage"
+import SessionAttendancePage from "./pages/SessionAttendancePage"
 import { getUserFromToken, logout } from "./services/authService"
 
 function App() {
   const [user, setUser] = useState(getUserFromToken)
   const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => {
     if (!user?.exp) return
@@ -39,7 +45,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Homepage />} />
         <Route path="/sign-up" element={user ? <Navigate to="/dashboard" /> : <SignupPage />} />
-        <Route path="/sign-in" element={user ? <Navigate to="/dashboard" /> : <SignInPage setUser={setUser} />} />
+        <Route path="/sign-in" element={user ? <Navigate to={location.state?.from || "/dashboard"} /> : <SignInPage setUser={setUser} />} />
         <Route
           path="/dashboard"
           element={
@@ -59,10 +65,50 @@ function App() {
           }
         />
         <Route
+          path="/admin/classrooms/:classroomId/qr"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["admin"]}>
+              <ClassroomQrPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance/session/:bookingId"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["instructor", "admin"]}>
+              <SessionAttendancePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/check-in"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
+              <CheckInPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/users"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
               <ManageUsersPage user={user} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance/me"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
+              <MyAttendancePage user={user} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/attendance"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["instructor", "admin"]}>
+              <AttendancePage user={user} />
             </ProtectedRoute>
           }
         />

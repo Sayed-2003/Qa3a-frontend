@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useLocation } from 'react-router'
 import { signIn } from '../services/authService'
 
 function SignIn({ setUser }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [error, setError] = useState('')
   const [formData, setFormData] = useState({
     username: '',
@@ -30,7 +31,7 @@ function SignIn({ setUser }) {
       setSubmitting(true)
       const signedInUser = await signIn({ username: username.trim(), password })
       setUser(signedInUser)
-      navigate('/dashboard')
+      navigate(location.state?.from || '/dashboard')
     } catch (err) {
       setError(err?.response?.data?.message || 'Unable to sign in. Please try again.')
       setSubmitting(false)

@@ -1,0 +1,148 @@
+import { useEffect, useState } from "react"
+import { Link } from "react-router"
+import { checkIn, getMyAttendance, getMyUpcomingBookings } from "../services/attendanceService"
+
+function getErrorMessage(err, fallback) {
+  return err?.response?.data?.message || fallback
+}
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function formatDate(value) {
+  return value ? value.slice(0, 10) : "-"
+}
+
+function formatTime(value) {
+  return value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-"
+}
+
+function MyAttendancePage({ user }) {
+  const [bookings, setBookings] = useState([])
+  const [records, setRecords] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [message, setMessage] = useState("")
+  const [checkingId, setCheckingId] = useState(null)
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [upcoming, history] = await Promise.all([getMyUpcomingBookings(), getMyAttendance()])
+        setBookings(upcoming)
+        setRecords(history)
+      } catch (err) {
+        setError(getErrorMessage(err, "Unable to load your attendance."))
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadData()
+  }, [])
+
+  async function handleCheckIn(booking) {
+    setError("")
+    setMessage("")
+    setCheckingId(booking._id)
+    try {
+      await checkIn(booking._id)
+      setRecords(await getMyAttendance())
+      setMessage(`Checked in to ${booking.classroom?.name || "the classroom"}.`)
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to check in."))
+    } finally {
+      setCheckingId(null)
+    }
+  }
+
+  const checkedInBookings = records.map((record) => record.booking?._id || record.booking)
+  const todaysBookings = bookings.filter(
+    (booking) => booking.status === "approved" && formatDate(booking.date) === todayKey(),
+  )
+
+  return (
+    <main>
+      <h1>My Attendance</h1>
+
+      {error && <p className="error">{error}</p>}
+      {message && <p>{message}</p>}
+      {loading && <p>Loading...</p>}
+
+      <h2>Today's bookings</h2>
+      {!loading && todaysBookings.length === 0 && <p>No approved bookings for today.</p>}
+      {todaysBookings.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Classroom</th>
+              <th>Time</th>
+              <th>Purpose</th>
+              <th>Check in</th>
+              {user?.role === "instructor" && <th>Class attendance</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {todaysBookings.map((booking) => (
+              <tr key={booking._id}>
+                <td>{booking.classroom?.name}</td>
+                <td>{booking.startTime} - {booking.endTime}</td>
+                <td>{booking.purpose}</td>
+                <td>
+                  {checkedInBookings.includes(booking._id) ? (
+                    "Checked in"
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={checkingId === booking._id}
+                      onClick={() => handleCheckIn(booking)}
+                    >
+                      {checkingId === booking._id ? "Checking in..." : "Check in"}
+                    </button>
+                  )}
+                </td>
+                {user?.role === "instructor" && (
+                  <td>
+                    <Link to={`/attendance/session/${booking._id}`}>View attendance</Link>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <h2>History</h2>
+      {!loading && records.length === 0 && <p>No attendance records yet.</p>}
+      {records.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Classroom</th>
+              <th>Time</th>
+              <th>Status</th>
+              <th>Checked in at</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {records.map((record) => (
+              <tr key={record._id}>
+                <td>{formatDate(record.date)}</td>
+                <td>{record.classroom?.name || "-"}</td>
+                <td>{record.booking ? `${record.booking.startTime} - ${record.booking.endTime}` : "-"}</td>
+                <td>{record.status}</td>
+                <td>{formatTime(record.checkInTime)}</td>
+                <td>{record.notes || "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </main>
+  )
+}
+
+export default MyAttendancePage
