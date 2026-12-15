@@ -1,8 +1,8 @@
 import api from "./api"
 
 async function getMyUpcomingBookings() {
-  const response = await api.get("/bookings/me", { params: { type: "upcoming" } })
-  return response.data
+  const response = await api.get("/bookings/me")
+  return [...response.data.upcoming, ...response.data.past]
 }
 
 async function checkIn(bookingId) {
@@ -45,6 +45,11 @@ async function createQrCheckIn(checkInBody) {
   return response.data
 }
 
+async function fetchSessionAttendance(bookingId) {
+  const response = await api.get(`/attendance/session/${bookingId}`)
+  return response.data
+}
+
 export {
   getMyUpcomingBookings,
   checkIn,
@@ -55,4 +60,5 @@ export {
   fetchClassroomQrCode,
   regenerateClassroomQrCode,
   createQrCheckIn,
+  fetchSessionAttendance,
 }

@@ -6,6 +6,7 @@ import { fetchClassroomQrCode, regenerateClassroomQrCode } from '../services/att
 function ClassroomQrPage() {
   const [qrData, setQrData] = useState(null)
   const [message, setMessage] = useState('')
+  const [copied, setCopied] = useState(false)
   const { classroomId } = useParams()
 
   useEffect(() => {
@@ -28,9 +29,19 @@ function ClassroomQrPage() {
     try {
       const response = await regenerateClassroomQrCode(classroomId)
       setQrData(response)
+      setCopied(false)
       setMessage('New QR code made. Print it and replace the old one')
     } catch (err) {
       setMessage(err.response?.data?.message || 'Could not make a new QR code')
+    }
+  }
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(checkInLink)
+      setCopied(true)
+    } catch {
+      setMessage('Could not copy the link')
     }
   }
 
@@ -38,9 +49,10 @@ function ClassroomQrPage() {
     window.print()
   }
 
-  const checkInLink = qrData
-    ? `${window.location.origin}/check-in?classroom=${qrData.classroom._id}&code=${qrData.checkInCode}`
+  const checkInPath = qrData
+    ? `/check-in?classroom=${qrData.classroom._id}&code=${qrData.checkInCode}`
     : ''
+  const checkInLink = `${window.location.origin}${checkInPath}`
 
   return (
     <div className="qr-page">
@@ -53,7 +65,12 @@ function ClassroomQrPage() {
           <h2>{qrData.classroom.name}</h2>
           <p>{qrData.classroom.building}</p>
           <QRCodeSVG value={checkInLink} size={260} />
-          <p>Scan to check in to your booking</p>
+          <p>Scan to check in</p>
+          <p className="no-print">
+            <Link to={checkInPath}>Or click here</Link>
+          </p>
+          <button className="no-print" onClick={handleCopy}>Copy link</button>
+          {copied && <span className="no-print"> Copied</span>}
         </div>
       ) : (
         !message && <p>Loading...</p>

@@ -42,6 +42,9 @@ function CheckInPage() {
           <h2>You are checked in</h2>
           <p>Classroom: {attendance.classroom?.name}</p>
           <p>Time: {attendance.booking?.startTime} - {attendance.booking?.endTime}</p>
+          {attendance.booking?.user?.role !== 'student' && (
+            <p>Class: {attendance.booking?.purpose} with {attendance.booking?.user?.username}</p>
+          )}
           <p>Status: {attendance.status}</p>
           <p>
             <Link to="/attendance/me">See My Attendance</Link>

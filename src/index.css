@@ -16,3 +16,7 @@ nav a{
     display: none;
   }
 }
+
+.qr-link {
+  word-break: break-all;
+}

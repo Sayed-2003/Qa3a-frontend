@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { Link } from "react-router"
 import { checkIn, getMyAttendance, getMyUpcomingBookings } from "../services/attendanceService"
 
 function getErrorMessage(err, fallback) {
@@ -17,7 +18,7 @@ function formatTime(value) {
   return value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-"
 }
 
-function MyAttendancePage() {
+function MyAttendancePage({ user }) {
   const [bookings, setBookings] = useState([])
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
@@ -79,6 +80,7 @@ function MyAttendancePage() {
               <th>Time</th>
               <th>Purpose</th>
               <th>Check in</th>
+              {user?.role === "instructor" && <th>Class attendance</th>}
             </tr>
           </thead>
           <tbody>
@@ -100,6 +102,11 @@ function MyAttendancePage() {
                     </button>
                   )}
                 </td>
+                {user?.role === "instructor" && (
+                  <td>
+                    <Link to={`/attendance/session/${booking._id}`}>View attendance</Link>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
