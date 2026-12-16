@@ -20,3 +20,22 @@ nav a{
 .qr-link {
   word-break: break-all;
 }
+
+.analytics-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.analytics-card {
+  border: 1px solid #ccc;
+  padding: 10px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.analytics-number {
+  font-size: 28px;
+  font-weight: bold;
+  margin: 4px 0;
+}

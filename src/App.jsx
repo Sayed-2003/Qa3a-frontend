@@ -15,6 +15,7 @@ import AttendancePage from "./pages/AttendancePage"
 import ClassroomQrPage from "./pages/ClassroomQrPage"
 import CheckInPage from "./pages/CheckInPage"
 import SessionAttendancePage from "./pages/SessionAttendancePage"
+import AnalyticsPage from "./pages/AnalyticsPage"
 import { getUserFromToken, logout } from "./services/authService"
 
 function App() {
@@ -85,6 +86,14 @@ function App() {
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
               <CheckInPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/analytics"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["admin"]}>
+              <AnalyticsPage />
             </ProtectedRoute>
           }
         />
