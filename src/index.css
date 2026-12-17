@@ -20,3 +20,25 @@ nav a{
 .qr-link {
   word-break: break-all;
 }
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  padding: 16px;
+}
+
+.video-tile video {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #000;
+  border-radius: 8px;
+}
+
+.call-controls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 16px;
+}

@@ -1,0 +1,215 @@
+import { useState, useEffect, useRef } from 'react'
+import { useParams, useNavigate } from 'react-router'
+import { connectSocket } from '../services/callService'
+import VideoTile from '../components/VideoTile'
+
+const configuration = {
+  iceServers: [
+    { urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
+  ],
+  iceCandidatePoolSize: 10,
+}
+
+function VideoRoomPage({ user }) {
+  const { roomId } = useParams()
+  const navigate = useNavigate()
+
+  const [localStream, setLocalStream] = useState(null)
+  const [remoteUsers, setRemoteUsers] = useState([])
+  const [roomTitle, setRoomTitle] = useState('')
+  const [error, setError] = useState('')
+  const [micOn, setMicOn] = useState(true)
+  const [cameraOn, setCameraOn] = useState(true)
+
+  const socketRef = useRef(null)
+  const streamRef = useRef(null)
+  const peersRef = useRef({})
+  const waitingCandidatesRef = useRef({})
+
+  function createPeer(socketId, otherUser) {
+    const peer = new RTCPeerConnection(configuration)
+
+    streamRef.current.getTracks().forEach((track) => peer.addTrack(track, streamRef.current))
+
+    peer.onicecandidate = (event) => {
+      if (event.candidate) {
+        socketRef.current.emit('calling', { type: 'candidate', to: socketId, candidate: event.candidate })
+      }
+    }
+
+    peer.ontrack = (event) => {
+      const stream = event.streams[0]
+      setRemoteUsers((prev) => [
+        ...prev.filter((oneUser) => oneUser.socketId !== socketId),
+        { socketId, username: otherUser.username, role: otherUser.role, stream },
+      ])
+    }
+
+    peersRef.current[socketId] = peer
+    return peer
+  }
+
+  function removePeer(socketId) {
+    if (peersRef.current[socketId]) {
+      peersRef.current[socketId].close()
+      delete peersRef.current[socketId]
+    }
+    delete waitingCandidatesRef.current[socketId]
+    setRemoteUsers((prev) => prev.filter((oneUser) => oneUser.socketId !== socketId))
+  }
+
+  async function addWaitingCandidates(socketId) {
+    const waitingCandidates = waitingCandidatesRef.current[socketId] || []
+    delete waitingCandidatesRef.current[socketId]
+    for (const candidate of waitingCandidates) {
+      await peersRef.current[socketId].addIceCandidate(candidate)
+    }
+  }
+
+  async function makeCall(other) {
+    const peer = createPeer(other.socketId, other)
+    const offer = await peer.createOffer()
+    await peer.setLocalDescription(offer)
+    socketRef.current.emit('calling', { type: 'offer', to: other.socketId, sdp: offer.sdp })
+  }
+
+  async function handleOffer(message) {
+    const peer = createPeer(message.from, message.user)
+    await peer.setRemoteDescription({ type: 'offer', sdp: message.sdp })
+    await addWaitingCandidates(message.from)
+    const answer = await peer.createAnswer()
+    await peer.setLocalDescription(answer)
+    socketRef.current.emit('calling', { type: 'answer', to: message.from, sdp: answer.sdp })
+  }
+
+  async function handleAnswer(message) {
+    const peer = peersRef.current[message.from]
+    if (!peer) return
+    await peer.setRemoteDescription({ type: 'answer', sdp: message.sdp })
+    await addWaitingCandidates(message.from)
+  }
+
+  async function handleCandidate(message) {
+    const peer = peersRef.current[message.from]
+    if (peer && peer.remoteDescription) {
+      await peer.addIceCandidate(message.candidate)
+    } else {
+      waitingCandidatesRef.current[message.from] = [...(waitingCandidatesRef.current[message.from] || []), message.candidate]
+    }
+  }
+
+  useEffect(() => {
+    let leftPage = false
+
+    async function startCall() {
+      let stream
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      } catch {
+        setError('Could not open your camera or microphone. Allow them in the browser and refresh.')
+        return
+      }
+      if (leftPage) {
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
+      streamRef.current = stream
+      setLocalStream(stream)
+
+      const socket = connectSocket()
+      socketRef.current = socket
+
+      socket.on('connect_error', () => setError('Could not connect to the call server, try to sign in again.'))
+
+      socket.on('calling', async (message) => {
+        try {
+          if (message.type === 'offer') await handleOffer(message)
+          if (message.type === 'answer') await handleAnswer(message)
+          if (message.type === 'candidate') await handleCandidate(message)
+        } catch (err) {
+          console.log(err)
+        }
+      })
+
+      socket.on('user-left', ({ socketId }) => removePeer(socketId))
+
+      socket.on('call-ended', () => {
+        alert('The instructor ended the call.')
+        navigate('/calls')
+      })
+
+      socket.emit('join-room', { roomId }, async (response) => {
+        if (response.message) return setError(response.message)
+        setRoomTitle(response.room.title)
+        for (const other of response.others) {
+          try {
+            await makeCall(other)
+          } catch (err) {
+            console.log(err)
+          }
+        }
+      })
+    }
+
+    startCall()
+
+    return () => {
+      leftPage = true
+      if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop())
+      Object.values(peersRef.current).forEach((peer) => peer.close())
+      peersRef.current = {}
+      waitingCandidatesRef.current = {}
+      if (socketRef.current) socketRef.current.disconnect()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId])
+
+  function handleToggleMic() {
+    streamRef.current.getAudioTracks().forEach((track) => (track.enabled = !micOn))
+    setMicOn(!micOn)
+  }
+
+  function handleToggleCamera() {
+    streamRef.current.getVideoTracks().forEach((track) => (track.enabled = !cameraOn))
+    setCameraOn(!cameraOn)
+  }
+
+  function handleLeave() {
+    if (user.role === 'instructor' && !window.confirm('Leaving will end the call for all students. Continue?')) return
+    navigate('/calls')
+  }
+
+  if (error) {
+    return (
+      <div>
+        <h1>Video Call</h1>
+        <p className='error'>{error}</p>
+        <button onClick={() => navigate('/calls')}>Back to calls</button>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <h1>{roomTitle || 'Joining...'}</h1>
+      <p>Room code: <code>{roomId}</code></p>
+
+      <div className='video-grid'>
+        {localStream && <VideoTile stream={localStream} name={`${user.username} (you)`} muted />}
+        {remoteUsers.map((oneUser) => (
+          <VideoTile key={oneUser.socketId} stream={oneUser.stream} name={`${oneUser.username} (${oneUser.role})`} />
+        ))}
+      </div>
+
+      {remoteUsers.length === 0 && <p>Waiting for others to join...</p>}
+
+      <div className='call-controls'>
+        <button onClick={handleToggleMic}>{micOn ? 'Mute' : 'Unmute'}</button>
+        <button onClick={handleToggleCamera}>{cameraOn ? 'Camera Off' : 'Camera On'}</button>
+        <button onClick={handleLeave}>{user.role === 'instructor' ? 'End Call' : 'Leave'}</button>
+      </div>
+    </div>
+  )
+}
+
+export default VideoRoomPage
