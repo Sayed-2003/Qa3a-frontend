@@ -12,6 +12,9 @@ function Navbar({ user, handleLogout }) {
         {['student', 'instructor'].includes(user.role) && (
           <Link to='/attendance/me'>My Attendance</Link>
         )}
+        {['student', 'instructor'].includes(user.role) && (
+          <Link to='/calls'>Video Calls</Link>
+        )}
         {['instructor', 'admin'].includes(user.role) && (
           <Link to='/attendance'>Attendance</Link>
         )}
