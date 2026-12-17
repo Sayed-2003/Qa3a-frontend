@@ -1,11 +1,38 @@
-import React from 'react'
+import { Link } from "react-router";
 
-function Homepage() {
+function Homepage({ user }) {
   return (
-    <div>
-      <h1>Homepage</h1>
-    </div>
-  )
+    <main>
+      <section>
+        <h1>Qa3a — Classroom Booking System</h1>
+        <p>
+          Browse available classrooms, check real-time schedules, and reserve
+          rooms for lectures, workshops, and study sessions.
+        </p>
+
+        <div>
+          <Link to="/classrooms">Browse Classrooms</Link>{" "}
+          {user ? (
+            <Link to="/my-bookings">My Bookings</Link>
+          ) : (
+            <>
+              <Link to="/sign-in">Sign In</Link>{" "}
+              <Link to="/sign-up">Sign Up</Link>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section>
+        <h2>How It Works</h2>
+        <ul>
+          <li>Explore classrooms by building, capacity, and equipment.</li>
+          <li>Check daily availability between 08:00 and 22:00 UTC.</li>
+          <li>Submit a booking request and track approval status.</li>
+        </ul>
+      </section>
+    </main>
+  );
 }
 
-export default Homepage
+export default Homepage;
