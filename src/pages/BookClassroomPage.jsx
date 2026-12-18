@@ -1,0 +1,145 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { getClassroom } from "../services/classroomService";
+import { createBooking } from "../services/bookingService";
+
+function BookClassroomPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [classroom, setClassroom] = useState(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    date: "",
+    startTime: "",
+    endTime: "",
+    purpose: "",
+    attendees: "",
+  });
+
+  useEffect(() => {
+    async function loadClassroom() {
+      try {
+        setClassroom(await getClassroom(id));
+      } catch (err) {
+        setError(err?.response?.data?.message || "Unable to load classroom.");
+      }
+    }
+
+    loadClassroom();
+  }, [id]);
+
+  function handleChange(event) {
+    setForm({ ...form, [event.target.name]: event.target.value });
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError("");
+    setSaving(true);
+
+    try {
+      await createBooking({
+        classroom: id,
+        ...form,
+        attendees: Number(form.attendees),
+      });
+      navigate("/my-bookings");
+    } catch (err) {
+      setError(err?.response?.data?.message || "Unable to create booking.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!classroom) {
+    return (
+      <main>
+        {error ? <p className="error">{error}</p> : <p>Loading...</p>}
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      <Link to={`/classrooms/${id}`}>Back to classroom</Link>
+      <h1>Book {classroom.name}</h1>
+
+      {error && <p className="error">{error}</p>}
+
+      <form onSubmit={handleSubmit}>
+        <div>
+          <label htmlFor="date">Date:</label>
+          <input
+            type="date"
+            id="date"
+            name="date"
+            value={form.date}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="startTime">Start time:</label>
+          <input
+            type="time"
+            id="startTime"
+            name="startTime"
+            min="08:00"
+            max="22:00"
+            value={form.startTime}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="endTime">End time:</label>
+          <input
+            type="time"
+            id="endTime"
+            name="endTime"
+            min="08:00"
+            max="22:00"
+            value={form.endTime}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="purpose">Purpose:</label>
+          <input
+            type="text"
+            id="purpose"
+            name="purpose"
+            value={form.purpose}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="attendees">Attendees:</label>
+          <input
+            type="number"
+            id="attendees"
+            name="attendees"
+            min="1"
+            max={classroom.capacity}
+            value={form.attendees}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        <button type="submit" disabled={saving || classroom.status === "maintenance"}>
+          {saving ? "Submitting..." : "Submit booking"}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+export default BookClassroomPage;

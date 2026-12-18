@@ -8,6 +8,7 @@ import SignInPage from "./pages/SigninPage";
 import Dashboard from "./pages/Dashboard";
 import ClassroomsPage from "./pages/ClassroomsPage";
 import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
+import BookClassroomPage from "./pages/BookClassroomPage";
 import ManageClassroomsPage from "./pages/ManageClassroomsPage";
 import ManageUsersPage from "./pages/ManageUsersPage"
 import MyAttendancePage from "./pages/MyAttendancePage"
@@ -58,6 +59,14 @@ function App() {
         />
         <Route path="/classrooms" element={<ClassroomsPage />} />
         <Route path="/classrooms/:id" element={<ClassroomDetailsPage user={user} />} />
+        <Route
+          path="/classrooms/:id/book"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
+              <BookClassroomPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/admin/classrooms"
           element={
