@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams, Link } from 'react-router'
+import toast from 'react-hot-toast'
 import { createQrCheckIn } from '../services/attendanceService'
 
 function CheckInPage() {
@@ -17,8 +18,11 @@ function CheckInPage() {
     try {
       const response = await createQrCheckIn({ classroom, code })
       setAttendance(response)
+      toast.success('You are checked in.')
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not check you in')
+      const message = err.response?.data?.message || 'Could not check you in'
+      setMessage(message)
+      toast.error(message)
     } finally {
       setLoading(false)
     }
