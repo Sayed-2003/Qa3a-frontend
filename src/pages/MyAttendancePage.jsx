@@ -130,6 +130,7 @@ function MyAttendancePage({ user }) {
               <th>Status</th>
               <th>Checked in at</th>
               <th>Notes</th>
+              <th>Class chat</th>
             </tr>
           </thead>
           <tbody>
@@ -141,6 +142,13 @@ function MyAttendancePage({ user }) {
                 <td>{record.status}</td>
                 <td>{formatTime(record.checkInTime)}</td>
                 <td>{record.notes || "-"}</td>
+                <td>
+                  {["present", "late"].includes(record.status) && formatDate(record.date) === todayKey() && record.booking ? (
+                    <Link to={`/class-chat/${record.booking?._id || record.booking}`}>Open chat</Link>
+                  ) : (
+                    "-"
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

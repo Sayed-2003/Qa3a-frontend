@@ -53,6 +53,11 @@ function CheckInPage() {
           <p>
             <Link to="/attendance/me">See My Attendance</Link>
           </p>
+          {attendance.booking?._id && (
+            <p>
+              <Link to={`/class-chat/${attendance.booking._id}`}>Open Class Chat</Link>
+            </p>
+          )}
         </>
       ) : (
         <button onClick={handleCheckIn} disabled={loading}>

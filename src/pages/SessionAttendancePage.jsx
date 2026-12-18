@@ -74,6 +74,9 @@ function SessionAttendancePage() {
       </p>
 
       <button onClick={handleRefresh}>Refresh</button>
+      <p>
+        <Link to={`/class-chat/${bookingId}`}>Open class chat</Link>
+      </p>
 
       {message && <p>{message}</p>}
 
