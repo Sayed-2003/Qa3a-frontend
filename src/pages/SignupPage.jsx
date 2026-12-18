@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useNavigate } from "react-router"
+import toast from "react-hot-toast"
 import { signUp } from "../services/authService"
 
 function Signup() {
@@ -40,15 +41,19 @@ function Signup() {
     const validationError = validateForm()
     if (validationError) {
       setError(validationError)
+      toast.error(validationError)
       return
     }
 
     try {
       setSubmitting(true)
       await signUp({ username: username.trim(), email: email.trim(), password })
+      toast.success("Account created. You can now sign in.")
       navigate('/sign-in')
     } catch (err) {
-      setError(err?.response?.data?.message || "Unable to sign up. Please try again.")
+      const message = err?.response?.data?.message || "Unable to sign up. Please try again."
+      setError(message)
+      toast.error(message)
       setSubmitting(false)
     }
   }
