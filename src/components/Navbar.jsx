@@ -20,6 +20,7 @@ function Navbar({ user, handleLogout }) {
         )}
         {user.role === 'admin' && (
           <>
+            <Link to='/admin/bookings'>Booking Approvals</Link>
             <Link to='/admin/classrooms'>Manage Classrooms</Link>
             <Link to='/admin/users'>Manage Users</Link>
           </>

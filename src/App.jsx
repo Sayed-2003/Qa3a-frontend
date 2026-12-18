@@ -11,6 +11,7 @@ import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
 import BookClassroomPage from "./pages/BookClassroomPage";
 import ManageClassroomsPage from "./pages/ManageClassroomsPage";
 import ManageUsersPage from "./pages/ManageUsersPage"
+import BookingApprovalsPage from "./pages/BookingApprovalsPage"
 import MyAttendancePage from "./pages/MyAttendancePage"
 import AttendancePage from "./pages/AttendancePage"
 import ClassroomQrPage from "./pages/ClassroomQrPage"
@@ -104,6 +105,14 @@ function App() {
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
               <ManageUsersPage user={user} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/bookings"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["admin"]}>
+              <BookingApprovalsPage />
             </ProtectedRoute>
           }
         />
