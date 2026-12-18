@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router'
+import toast from 'react-hot-toast'
 import { signIn } from '../services/authService'
 
 function SignIn({ setUser }) {
@@ -23,7 +24,9 @@ function SignIn({ setUser }) {
     event.preventDefault()
 
     if (!username.trim() || !password) {
-      setError('Username and password are required.')
+      const message = 'Username and password are required.'
+      setError(message)
+      toast.error(message)
       return
     }
 
@@ -31,9 +34,12 @@ function SignIn({ setUser }) {
       setSubmitting(true)
       const signedInUser = await signIn({ username: username.trim(), password })
       setUser(signedInUser)
+      toast.success(`Welcome back, ${signedInUser.username}!`)
       navigate(location.state?.from || '/dashboard')
     } catch (err) {
-      setError(err?.response?.data?.message || 'Unable to sign in. Please try again.')
+      const message = err?.response?.data?.message || 'Unable to sign in. Please try again.'
+      setError(message)
+      toast.error(message)
       setSubmitting(false)
     }
   }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import toast from "react-hot-toast"
 import { getAllUsers, updateUserRole, updateUserStatus } from "../services/userService"
 
 const ROLES = ["student", "instructor", "admin"]
@@ -37,9 +38,13 @@ function ManageUsersPage({ user }) {
     setError("")
     setSavingId(oneUser._id)
     try {
-      replaceUser(await updateUserRole(oneUser._id, role))
+      const updated = await updateUserRole(oneUser._id, role)
+      replaceUser(updated)
+      toast.success(`${updated.username}'s role is now ${updated.role}.`)
     } catch (err) {
-      setError(getErrorMessage(err, "Unable to change the role."))
+      const message = getErrorMessage(err, "Unable to change the role.")
+      setError(message)
+      toast.error(message)
     } finally {
       setSavingId(null)
     }
@@ -49,9 +54,13 @@ function ManageUsersPage({ user }) {
     setError("")
     setSavingId(oneUser._id)
     try {
-      replaceUser(await updateUserStatus(oneUser._id, !oneUser.isActive))
+      const updated = await updateUserStatus(oneUser._id, !oneUser.isActive)
+      replaceUser(updated)
+      toast.success(`${updated.username} has been ${updated.isActive ? "enabled" : "disabled"}.`)
     } catch (err) {
-      setError(getErrorMessage(err, "Unable to change the status."))
+      const message = getErrorMessage(err, "Unable to change the status.")
+      setError(message)
+      toast.error(message)
     } finally {
       setSavingId(null)
     }

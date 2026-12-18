@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
+import toast from 'react-hot-toast'
 import { fetchClassroomQrCode, regenerateClassroomQrCode } from '../services/attendanceService'
 
 function ClassroomQrPage() {
@@ -30,9 +31,13 @@ function ClassroomQrPage() {
       const response = await regenerateClassroomQrCode(classroomId)
       setQrData(response)
       setCopied(false)
-      setMessage('New QR code made. Print it and replace the old one')
+      const message = 'New QR code made. Print it and replace the old one'
+      setMessage(message)
+      toast.success(message)
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not make a new QR code')
+      const message = err.response?.data?.message || 'Could not make a new QR code'
+      setMessage(message)
+      toast.error(message)
     }
   }
 
@@ -40,8 +45,11 @@ function ClassroomQrPage() {
     try {
       await navigator.clipboard.writeText(checkInLink)
       setCopied(true)
+      toast.success('Check-in link copied.')
     } catch {
-      setMessage('Could not copy the link')
+      const message = 'Could not copy the link'
+      setMessage(message)
+      toast.error(message)
     }
   }
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
+import toast from "react-hot-toast"
 import { checkIn, getMyAttendance, getMyUpcomingBookings } from "../services/attendanceService"
 
 function getErrorMessage(err, fallback) {
@@ -49,9 +50,13 @@ function MyAttendancePage({ user }) {
     try {
       await checkIn(booking._id)
       setRecords(await getMyAttendance())
-      setMessage(`Checked in to ${booking.classroom?.name || "the classroom"}.`)
+      const message = `Checked in to ${booking.classroom?.name || "the classroom"}.`
+      setMessage(message)
+      toast.success(message)
     } catch (err) {
-      setError(getErrorMessage(err, "Unable to check in."))
+      const message = getErrorMessage(err, "Unable to check in.")
+      setError(message)
+      toast.error(message)
     } finally {
       setCheckingId(null)
     }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import toast from "react-hot-toast"
 import { deleteAttendance, getAttendance, updateAttendance } from "../services/attendanceService"
 import { getClassrooms } from "../services/classroomService"
 
@@ -118,8 +119,11 @@ function AttendancePage({ user }) {
     try {
       const updated = await updateAttendance(id, data)
       setRecords((current) => current.map((record) => (record._id === id ? updated : record)))
+      toast.success(data.status ? "Attendance status updated." : "Attendance notes saved.")
     } catch (err) {
-      setError(getErrorMessage(err, "Unable to update the attendance."))
+      const message = getErrorMessage(err, "Unable to update the attendance.")
+      setError(message)
+      toast.error(message)
     }
   }
 
@@ -131,8 +135,11 @@ function AttendancePage({ user }) {
     try {
       await deleteAttendance(record._id)
       setRecords((current) => current.filter((item) => item._id !== record._id))
+      toast.success("Attendance record deleted.")
     } catch (err) {
-      setError(getErrorMessage(err, "Unable to delete the attendance."))
+      const message = getErrorMessage(err, "Unable to delete the attendance.")
+      setError(message)
+      toast.error(message)
     }
   }
 

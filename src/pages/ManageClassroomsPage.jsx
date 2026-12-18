@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router"
+import toast from "react-hot-toast";
 import {
   createClassroom,
   getClassrooms,
@@ -98,13 +99,17 @@ function ManageClassroomsPage() {
       if (editingId) {
         const updated = await updateClassroom(editingId, payload);
         setClassrooms(classrooms.map((room) => (room._id === editingId ? updated : room)));
+        toast.success(`${updated.name} updated.`);
       } else {
         const created = await createClassroom(payload);
         setClassrooms([...classrooms, created]);
+        toast.success(`${created.name} added.`);
       }
       resetForm();
     } catch (err) {
-      setError(getErrorMessage(err, "Unable to save the classroom."));
+      const message = getErrorMessage(err, "Unable to save the classroom.");
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -117,8 +122,11 @@ function ManageClassroomsPage() {
     try {
       const updated = await setClassroomStatus(room._id, nextStatus);
       setClassrooms(classrooms.map((item) => (item._id === room._id ? updated : item)));
+      toast.success(`${updated.name} is now ${updated.status}.`);
     } catch (err) {
-      setError(getErrorMessage(err, "Unable to change the classroom status."));
+      const message = getErrorMessage(err, "Unable to change the classroom status.");
+      setError(message);
+      toast.error(message);
     }
   }
 
