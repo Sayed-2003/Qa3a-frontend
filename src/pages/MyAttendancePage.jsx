@@ -7,6 +7,10 @@ function getErrorMessage(err, fallback) {
   return err?.response?.data?.message || fallback
 }
 
+function isClassSession(booking) {
+  return ["instructor", "admin"].includes(booking?.user?.role)
+}
+
 function todayKey() {
   return new Date().toISOString().slice(0, 10)
 }
@@ -143,7 +147,7 @@ function MyAttendancePage({ user }) {
                 <td>{formatTime(record.checkInTime)}</td>
                 <td>{record.notes || "-"}</td>
                 <td>
-                  {["present", "late"].includes(record.status) && record.booking ? (
+                  {["present", "late"].includes(record.status) && isClassSession(record.booking) ? (
                     <Link to={`/class-chat/${record.booking?._id || record.booking}`}>Open chat</Link>
                   ) : (
                     "-"
