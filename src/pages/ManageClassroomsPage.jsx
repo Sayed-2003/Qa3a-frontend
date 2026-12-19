@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import toast from "react-hot-toast";
 import {
   createClassroom,
+  deleteClassroom,
   getClassrooms,
   setClassroomStatus,
   updateClassroom,
@@ -127,6 +128,22 @@ function ManageClassroomsPage() {
       const message = getErrorMessage(err, "Unable to change the classroom status.");
       setError(message);
       toast.error(message);
+    }
+  }
+
+  async function handleDelete(room) {
+    if (!window.confirm(`Delete ${room.name}? This cannot be undone.`)) return
+    setError("")
+
+    try {
+      await deleteClassroom(room._id)
+      setClassrooms(classrooms.filter((item) => item._id !== room._id))
+      if (editingId === room._id) resetForm()
+      toast.success(`${room.name} deleted.`)
+    } catch (err) {
+      const message = getErrorMessage(err, "Unable to delete the classroom.")
+      setError(message)
+      toast.error(message)
     }
   }
 
@@ -264,6 +281,9 @@ function ManageClassroomsPage() {
                     {room.status === "maintenance" ? "Set active" : "Set maintenance"}
                   </button>
                   <Link to={`/admin/classrooms/${room._id}/qr`}>QR code</Link>
+                  <button type="button" onClick={() => handleDelete(room)}>
+                    Delete
+                  </button>
                 </td>
               </tr>
             ))}
