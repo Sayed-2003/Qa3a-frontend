@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router'
-import { fetchSessionAttendance, updateAttendance } from '../services/attendanceService'
+import { createManualAttendance, fetchSessionAttendance, updateAttendance } from '../services/attendanceService'
 
 function SessionAttendancePage() {
   const [session, setSession] = useState(null)
   const [message, setMessage] = useState('')
   const [notes, setNotes] = useState({})
   const [refreshCount, setRefreshCount] = useState(0)
+  const [formData, setFormData] = useState({ student: '', status: 'absent' })
   const { bookingId } = useParams()
 
   useEffect(() => {
@@ -38,6 +39,22 @@ function SessionAttendancePage() {
       setRefreshCount(refreshCount + 1)
     } catch (err) {
       setMessage(err.response?.data?.message || 'Could not save the change')
+    }
+  }
+
+  function handleChange(event) {
+    setFormData({ ...formData, [event.target.name]: event.target.value })
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setMessage('')
+    try {
+      await createManualAttendance({ booking: bookingId, student: formData.student, status: formData.status })
+      setFormData({ student: '', status: 'absent' })
+      setRefreshCount(refreshCount + 1)
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'Could not mark the student')
     }
   }
 
@@ -77,6 +94,26 @@ function SessionAttendancePage() {
       <p>
         <Link to={`/class-chat/${bookingId}`}>Open class chat</Link>
       </p>
+
+      <form onSubmit={handleSubmit}>
+        <h3>Mark a student who did not scan</h3>
+        <label htmlFor='student'>Username: </label>
+        <input
+          type='text'
+          id='student'
+          name='student'
+          value={formData.student}
+          onChange={handleChange}
+          required
+        />
+        <label htmlFor='status'> Status: </label>
+        <select id='status' name='status' value={formData.status} onChange={handleChange}>
+          <option value='present'>present</option>
+          <option value='late'>late</option>
+          <option value='absent'>absent</option>
+        </select>
+        <button>Mark</button>
+      </form>
 
       {message && <p>{message}</p>}
 

@@ -45,6 +45,11 @@ async function createQrCheckIn(checkInBody) {
   return response.data
 }
 
+async function createManualAttendance(attendanceBody) {
+  const response = await api.post("/attendance", attendanceBody)
+  return response.data
+}
+
 async function fetchSessionAttendance(bookingId) {
   const response = await api.get(`/attendance/session/${bookingId}`)
   return response.data
@@ -60,5 +65,6 @@ export {
   fetchClassroomQrCode,
   regenerateClassroomQrCode,
   createQrCheckIn,
+  createManualAttendance,
   fetchSessionAttendance,
 }
