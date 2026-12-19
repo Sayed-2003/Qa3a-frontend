@@ -18,6 +18,7 @@ import CheckInPage from "./pages/CheckInPage"
 import SessionAttendancePage from "./pages/SessionAttendancePage"
 import VideoCallsPage from "./pages/VideoCallsPage"
 import VideoRoomPage from "./pages/VideoRoomPage"
+import ClassChatPage from "./pages/ClassChatPage"
 import { getUserFromToken, logout } from "./services/authService"
 
 function App() {
@@ -112,6 +113,14 @@ function App() {
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
               <MyAttendancePage user={user} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/class-chat/:bookingId"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["student", "instructor", "admin"]}>
+              <ClassChatPage key={location.pathname} user={user} />
             </ProtectedRoute>
           }
         />
