@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router'
 import { connectSocket } from '../services/callService'
 import VideoTile from '../components/VideoTile'
 import VideoCallChat from '../components/VideoCallChat'
+import { acquireCallMedia, addCallMedia } from '../utils/callMedia'
 
 const configuration = {
   iceServers: [
@@ -19,8 +20,10 @@ function VideoRoomPage({ user }) {
   const [remoteUsers, setRemoteUsers] = useState([])
   const [roomTitle, setRoomTitle] = useState('')
   const [error, setError] = useState('')
-  const [micOn, setMicOn] = useState(true)
-  const [cameraOn, setCameraOn] = useState(true)
+  const [micOn, setMicOn] = useState(false)
+  const [cameraOn, setCameraOn] = useState(false)
+  const [mediaMode, setMediaMode] = useState(null)
+  const [mediaNotice, setMediaNotice] = useState('')
   const [socket, setSocket] = useState(null)
   const [joined, setJoined] = useState(false)
 
@@ -32,7 +35,7 @@ function VideoRoomPage({ user }) {
   function createPeer(socketId, otherUser) {
     const peer = new RTCPeerConnection(configuration)
 
-    streamRef.current.getTracks().forEach((track) => peer.addTrack(track, streamRef.current))
+    addCallMedia(peer, streamRef.current)
 
     peer.onicecandidate = (event) => {
       if (event.candidate) {
@@ -102,22 +105,31 @@ function VideoRoomPage({ user }) {
   }
 
   useEffect(() => {
+    if (!mediaMode) return
     let leftPage = false
 
     async function startCall() {
-      let stream
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-      } catch {
-        setError('Could not open your camera or microphone. Allow them in the browser and refresh.')
-        return
-      }
+      const { stream, unavailable } = await acquireCallMedia({
+        mode: mediaMode,
+        mediaDevices: navigator.mediaDevices,
+        createStream: () => new MediaStream(),
+        isCancelled: () => leftPage,
+        onStream: (pendingStream) => { streamRef.current = pendingStream },
+      })
       if (leftPage) {
         stream.getTracks().forEach((track) => track.stop())
         return
       }
       streamRef.current = stream
       setLocalStream(stream)
+      setMicOn(stream.getAudioTracks().length > 0)
+      setCameraOn(stream.getVideoTracks().length > 0)
+      if (unavailable.length) {
+        const devices = unavailable.map((kind) => kind === 'video' ? 'Camera' : 'Microphone').join(' and ')
+        setMediaNotice(`${devices} unavailable. You can still listen, watch and chat.`)
+      } else if (mediaMode === 'none') {
+        setMediaNotice('Joined without a camera or microphone. You can still listen, watch and chat.')
+      }
 
       const socket = connectSocket()
       socketRef.current = socket
@@ -171,13 +183,14 @@ function VideoRoomPage({ user }) {
     return () => {
       leftPage = true
       if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop())
+      streamRef.current = null
       Object.values(peersRef.current).forEach((peer) => peer.close())
       peersRef.current = {}
       waitingCandidatesRef.current = {}
       if (socketRef.current) socketRef.current.disconnect()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomId])
+  }, [roomId, mediaMode])
 
   function handleToggleMic() {
     streamRef.current.getAudioTracks().forEach((track) => (track.enabled = !micOn))
@@ -204,15 +217,31 @@ function VideoRoomPage({ user }) {
     )
   }
 
+  if (!mediaMode) {
+    return (
+      <main>
+        <h1>Join video call</h1>
+        <p>Choose how to join. You can listen, watch, and chat even without a camera or microphone.</p>
+        <button type='button' onClick={() => setMediaMode('available')}>Join with available devices</button>{' '}
+        <button type='button' onClick={() => setMediaMode('none')}>Join without camera or microphone</button>{' '}
+        <button type='button' onClick={() => navigate('/calls')}>Back to calls</button>
+      </main>
+    )
+  }
+
   return (
     <div>
       <h1>{roomTitle || 'Joining...'}</h1>
       <p>Room code: <code>{roomId}</code></p>
+      {mediaNotice && <p role='status'>{mediaNotice}</p>}
+      {mediaMode === 'available' && !localStream && (
+        <button type='button' onClick={() => setMediaMode('none')}>Continue without camera or microphone</button>
+      )}
 
       <div className='video-call-layout'>
         <div>
           <div className='video-grid'>
-            {localStream && <VideoTile stream={localStream} name={`${user.username} (you)`} muted />}
+            {localStream?.getVideoTracks().length > 0 && <VideoTile stream={localStream} name={`${user.username} (you)`} muted />}
             {remoteUsers.map((oneUser) => (
               <VideoTile key={oneUser.socketId} stream={oneUser.stream} name={`${oneUser.username} (${oneUser.role})`} />
             ))}
@@ -221,8 +250,8 @@ function VideoRoomPage({ user }) {
           {remoteUsers.length === 0 && <p>Waiting for others to join...</p>}
 
           <div className='call-controls'>
-            <button onClick={handleToggleMic} disabled={!localStream}>{micOn ? 'Mute' : 'Unmute'}</button>
-            <button onClick={handleToggleCamera} disabled={!localStream}>{cameraOn ? 'Camera Off' : 'Camera On'}</button>
+            <button onClick={handleToggleMic} disabled={!localStream?.getAudioTracks().length}>{localStream && !localStream.getAudioTracks().length ? 'No microphone' : micOn ? 'Mute' : 'Unmute'}</button>
+            <button onClick={handleToggleCamera} disabled={!localStream?.getVideoTracks().length}>{localStream && !localStream.getVideoTracks().length ? 'No camera' : cameraOn ? 'Camera Off' : 'Camera On'}</button>
             <button onClick={handleLeave}>{user.role === 'instructor' ? 'End Call' : 'Leave'}</button>
           </div>
         </div>
