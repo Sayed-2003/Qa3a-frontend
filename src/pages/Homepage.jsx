@@ -1,6 +1,7 @@
 import { Link } from "react-router";
+import { getUserFromToken } from "../services/authService";
 
-function Homepage({ user }) {
+function Homepage({ user = getUserFromToken() }) {
   return (
     <main>
       <section>
@@ -12,7 +13,9 @@ function Homepage({ user }) {
 
         <div>
           <Link to="/classrooms">Browse Classrooms</Link>{" "}
-          {user ? (
+          {user?.role === "admin" ? (
+            <Link to="/admin/bookings">Booking Approvals</Link>
+          ) : user ? (
             <Link to="/my-bookings">My Bookings</Link>
           ) : (
             <>
