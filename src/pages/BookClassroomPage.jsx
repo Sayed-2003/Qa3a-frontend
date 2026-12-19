@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getClassroom } from "../services/classroomService";
 import { createBooking } from "../services/bookingService";
+import toast from "react-hot-toast"
 
 function validateBooking({ date, startTime, endTime, purpose }) {
   const start = Date.parse(`${date}T${startTime}:00Z`);
@@ -60,6 +61,7 @@ function BookClassroomPage() {
         purpose: form.purpose.trim(),
         attendees: Number(form.attendees),
       });
+      toast.success("Booking request sent. Wait for the admin to approve it.")
       navigate("/my-bookings");
     } catch (err) {
       setError(err?.response?.data?.message || "Unable to create booking.");
