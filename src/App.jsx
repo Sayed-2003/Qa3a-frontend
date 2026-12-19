@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import ClassroomsPage from "./pages/ClassroomsPage";
 import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
 import BookClassroomPage from "./pages/BookClassroomPage";
+import MyBookingsPage from "./pages/MyBookingsPage";
 import ManageClassroomsPage from "./pages/ManageClassroomsPage";
 import ManageUsersPage from "./pages/ManageUsersPage"
 import BookingApprovalsPage from "./pages/BookingApprovalsPage"
@@ -66,6 +67,14 @@ function App() {
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
               <BookClassroomPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/my-bookings"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
+              <MyBookingsPage />
             </ProtectedRoute>
           }
         />
