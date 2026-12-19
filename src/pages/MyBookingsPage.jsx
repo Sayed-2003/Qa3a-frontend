@@ -32,6 +32,7 @@ function MyBookingsPage() {
       setError("This booking can no longer be cancelled.");
       return;
     }
+    if (!window.confirm(`Cancel your booking for ${booking.classroom?.name || "this classroom"}?`)) return
     const id = booking._id;
     try {
       setCancellingId(id);
