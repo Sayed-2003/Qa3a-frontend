@@ -3,6 +3,16 @@ import { Link, useNavigate, useParams } from "react-router";
 import { getClassroom } from "../services/classroomService";
 import { createBooking } from "../services/bookingService";
 
+function validateBooking({ date, startTime, endTime, purpose }) {
+  const start = Date.parse(`${date}T${startTime}:00Z`);
+  if (!Number.isFinite(start) || start <= Date.now()) {
+    return "Choose a future date and start time (UTC).";
+  }
+  if (endTime <= startTime) return "End time must be after start time.";
+  if (!purpose.trim()) return "Enter a booking purpose.";
+  return "";
+}
+
 function BookClassroomPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -35,6 +45,11 @@ function BookClassroomPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    const message = validateBooking(form);
+    if (message) {
+      setError(message);
+      return;
+    }
     setError("");
     setSaving(true);
 
@@ -42,6 +57,7 @@ function BookClassroomPage() {
       await createBooking({
         classroom: id,
         ...form,
+        purpose: form.purpose.trim(),
         attendees: Number(form.attendees),
       });
       navigate("/my-bookings");
@@ -64,6 +80,7 @@ function BookClassroomPage() {
     <main>
       <Link to={`/classrooms/${id}`}>Back to classroom</Link>
       <h1>Book {classroom.name}</h1>
+      <p>Booking hours: 08:00–22:00 UTC.</p>
 
       {error && <p className="error">{error}</p>}
 
@@ -74,6 +91,7 @@ function BookClassroomPage() {
             type="date"
             id="date"
             name="date"
+            min={new Date().toISOString().slice(0, 10)}
             value={form.date}
             onChange={handleChange}
             required
@@ -87,7 +105,7 @@ function BookClassroomPage() {
             id="startTime"
             name="startTime"
             min="08:00"
-            max="22:00"
+            max="21:59"
             value={form.startTime}
             onChange={handleChange}
             required
