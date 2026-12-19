@@ -23,23 +23,36 @@ function ClassChatPage({ user }) {
   const [connectionStatus, setConnectionStatus] = useState("Connecting...")
   const [joined, setJoined] = useState(false)
   const [sending, setSending] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
   const socketRef = useRef(null)
+  const messagesRef = useRef([])
+
+  function mergeMessages(incoming) {
+    const byId = new Map([...messagesRef.current, ...incoming].map((message) => [message.id, message]))
+    const merged = [...byId.values()].sort((a, b) =>
+      a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+    )
+    messagesRef.current = merged
+    setMessages(merged)
+  }
 
   useEffect(() => {
     let mounted = true
+    let connectionAttempt = 0
+    let closeTimer
     const socket = createClassChatSocket()
     socketRef.current = socket
 
     function addMessage(message) {
-      setMessages((current) => (
-        current.some((item) => item.id === message.id) ? current : [...current, message]
-      ))
+      if (mounted) mergeMessages([message])
     }
 
     function joinChat() {
+      const attempt = ++connectionAttempt
       setConnectionStatus("Joining class chat...")
-      socket.timeout(5000).emit("chat:join", { bookingId }, (timeoutError, response) => {
-        if (!mounted) return
+      socket.timeout(5000).emit("chat:join", { bookingId }, async (timeoutError, response) => {
+        if (!mounted || attempt !== connectionAttempt) return
         if (timeoutError || !response?.ok) {
           const message = response?.message || "Unable to join the class chat"
           setError(message)
@@ -48,8 +61,27 @@ function ClassChatPage({ user }) {
           toast.error(message)
           return
         }
-        setConnectionStatus("Live")
-        setJoined(true)
+        try {
+          // Join first, then fill the gap since the last message; merge duplicates by ID.
+          const anchor = messagesRef.current.at(-1)?.id
+          let before
+          let page
+          do {
+            page = await fetchClassChatHistory(bookingId, before)
+            if (!mounted || attempt !== connectionAttempt) return
+            mergeMessages(page.messages)
+            if (anchor && page.messages.some((message) => message.id === anchor)) break
+            before = page.messages[0]?.id
+          } while (page.hasMore && before)
+          setError("")
+          setConnectionStatus("Live")
+          setJoined(true)
+        } catch (err) {
+          if (!mounted || attempt !== connectionAttempt) return
+          setError(getErrorMessage(err, "Unable to synchronize messages"))
+          setConnectionStatus("Unavailable")
+          setJoined(false)
+        }
       })
     }
 
@@ -61,23 +93,45 @@ function ClassChatPage({ user }) {
 
     function handleDisconnect() {
       if (!mounted) return
+      connectionAttempt++
       setConnectionStatus("Reconnecting...")
       setJoined(false)
+    }
+
+    function handleAccessRevoked(response) {
+      connectionAttempt++
+      setJoined(false)
+      setConnectionStatus("Unavailable")
+      setError(response?.message || "You no longer have access to this class chat")
+    }
+
+    function handleReconnectFailed() {
+      if (mounted) setConnectionStatus("Unavailable")
     }
 
     socket.on("connect", joinChat)
     socket.on("connect_error", handleConnectError)
     socket.on("disconnect", handleDisconnect)
     socket.on("chat:message", addMessage)
+    socket.on("chat:access-revoked", handleAccessRevoked)
+    socket.io.on("reconnect_failed", handleReconnectFailed)
 
     async function startChat() {
       try {
         const response = await fetchClassChatHistory(bookingId)
         if (!mounted) return
         setBooking(response.booking)
-        setMessages(response.messages)
+        mergeMessages(response.messages)
+        setHasMore(response.hasMore)
         setLoading(false)
-        socket.connect()
+        if (response.active) {
+          socket.connect()
+          closeTimer = setTimeout(() => {
+            socket.disconnect()
+            setJoined(false)
+            setConnectionStatus("Class ended — history is read-only")
+          }, Math.max(0, new Date(response.closesAt).getTime() - Date.now() + 1))
+        } else setConnectionStatus("Class ended — history is read-only")
       } catch (err) {
         if (!mounted) return
         const message = getErrorMessage(err, "Unable to load the class chat")
@@ -91,10 +145,34 @@ function ClassChatPage({ user }) {
 
     return () => {
       mounted = false
+      clearTimeout(closeTimer)
+      socket.io.off("reconnect_failed", handleReconnectFailed)
       socket.disconnect()
       if (socketRef.current === socket) socketRef.current = null
     }
   }, [bookingId])
+
+  async function loadOlder() {
+    const before = messagesRef.current[0]?.id
+    if (!before || loadingOlder) return
+    setLoadingOlder(true)
+    try {
+      const response = await fetchClassChatHistory(bookingId, before)
+      mergeMessages(response.messages)
+      setHasMore(response.hasMore)
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Unable to load older messages"))
+    } finally {
+      setLoadingOlder(false)
+    }
+  }
+
+  function retryConnection() {
+    const socket = socketRef.current
+    if (!socket) return
+    socket.disconnect()
+    socket.connect()
+  }
 
   function handleSubmit(event) {
     event.preventDefault()
@@ -139,8 +217,20 @@ function ClassChatPage({ user }) {
       {loading && <p>Loading class chat...</p>}
       {error && <p className="error">{error}</p>}
 
+      {connectionStatus === "Unavailable" && booking && (
+        <button type="button" onClick={retryConnection}>Retry connection</button>
+      )}
+      {error && !booking && (
+        <button type="button" onClick={() => window.location.reload()}>Try again</button>
+      )}
+
       {!loading && !error && (
         <section className="class-chat" aria-label="Class messages">
+          {hasMore && (
+            <button type="button" onClick={loadOlder} disabled={loadingOlder}>
+              {loadingOlder ? "Loading..." : "Load older messages"}
+            </button>
+          )}
           <div className="class-chat__messages" aria-live="polite">
             {messages.length === 0 ? (
               <p className="class-chat__empty">No messages yet. Start the conversation.</p>

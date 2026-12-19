@@ -1,8 +1,8 @@
 import { io } from "socket.io-client"
 import api from "./api"
 
-async function fetchClassChatHistory(bookingId) {
-  const response = await api.get(`/chat/${bookingId}/messages`)
+async function fetchClassChatHistory(bookingId, before) {
+  const response = await api.get(`/chat/${bookingId}/messages`, { params: before ? { before } : {} })
   return response.data
 }
 

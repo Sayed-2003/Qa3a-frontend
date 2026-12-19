@@ -111,7 +111,7 @@ function App() {
           path="/class-chat/:bookingId"
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor", "admin"]}>
-              <ClassChatPage user={user} />
+              <ClassChatPage key={location.pathname} user={user} />
             </ProtectedRoute>
           }
         />
