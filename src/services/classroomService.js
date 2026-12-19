@@ -33,7 +33,13 @@ async function setClassroomStatus(id, status) {
   return response.data;
 }
 
+async function deleteClassroom(id) {
+  const response = await api.delete(`/classrooms/${id}`)
+  return response.data
+}
+
 export {
+  deleteClassroom,
   getClassrooms,
   getClassroom,
   getAvailability,
