@@ -10,6 +10,9 @@ function Navbar({ user, handleLogout }) {
       (<>
         <Link to='/dashboard'>Dashboard</Link>
         {['student', 'instructor'].includes(user.role) && (
+          <Link to='/my-bookings'>My Bookings</Link>
+        )}
+        {['student', 'instructor'].includes(user.role) && (
           <Link to='/attendance/me'>My Attendance</Link>
         )}
         {['student', 'instructor'].includes(user.role) && (
