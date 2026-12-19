@@ -43,6 +43,59 @@ nav a{
   padding: 16px;
 }
 
+.video-call-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 16px;
+  align-items: start;
+}
+
+.video-chat {
+  border: 1px solid #d6d6d6;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.video-chat__messages {
+  min-height: 200px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.video-chat__message {
+  padding: 8px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: #f3f6f9;
+  overflow-wrap: anywhere;
+}
+
+.video-chat__message p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
+.video-chat__message time {
+  color: #5f6976;
+  font-size: 0.8rem;
+}
+
+.video-chat__form {
+  display: grid;
+  gap: 8px;
+}
+
+.video-chat__form textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+@media (max-width: 760px) {
+  .video-call-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 .class-chat-page {
   max-width: 760px;
   margin: 0 auto;

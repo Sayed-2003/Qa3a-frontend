@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router'
 import { connectSocket } from '../services/callService'
 import VideoTile from '../components/VideoTile'
+import VideoCallChat from '../components/VideoCallChat'
 
 const configuration = {
   iceServers: [
@@ -20,6 +21,8 @@ function VideoRoomPage({ user }) {
   const [error, setError] = useState('')
   const [micOn, setMicOn] = useState(true)
   const [cameraOn, setCameraOn] = useState(true)
+  const [socket, setSocket] = useState(null)
+  const [joined, setJoined] = useState(false)
 
   const socketRef = useRef(null)
   const streamRef = useRef(null)
@@ -118,8 +121,12 @@ function VideoRoomPage({ user }) {
 
       const socket = connectSocket()
       socketRef.current = socket
+      setSocket(socket)
 
       socket.on('connect_error', () => setError('Could not connect to the call server, try to sign in again.'))
+      socket.on('disconnect', () => {
+        if (!leftPage) setJoined(false)
+      })
 
       socket.on('calling', async (message) => {
         try {
@@ -138,16 +145,24 @@ function VideoRoomPage({ user }) {
         navigate('/calls')
       })
 
-      socket.emit('join-room', { roomId }, async (response) => {
-        if (response.message) return setError(response.message)
-        setRoomTitle(response.room.title)
-        for (const other of response.others) {
-          try {
-            await makeCall(other)
-          } catch (err) {
-            console.log(err)
+      socket.on('connect', () => {
+        Object.values(peersRef.current).forEach((peer) => peer.close())
+        peersRef.current = {}
+        waitingCandidatesRef.current = {}
+        setRemoteUsers([])
+        socket.emit('join-room', { roomId }, async (response) => {
+          if (leftPage) return
+          if (response.message) return setError(response.message)
+          setRoomTitle(response.room.title)
+          setJoined(true)
+          for (const other of response.others) {
+            try {
+              await makeCall(other)
+            } catch (err) {
+              console.log(err)
+            }
           }
-        }
+        })
       })
     }
 
@@ -194,19 +209,24 @@ function VideoRoomPage({ user }) {
       <h1>{roomTitle || 'Joining...'}</h1>
       <p>Room code: <code>{roomId}</code></p>
 
-      <div className='video-grid'>
-        {localStream && <VideoTile stream={localStream} name={`${user.username} (you)`} muted />}
-        {remoteUsers.map((oneUser) => (
-          <VideoTile key={oneUser.socketId} stream={oneUser.stream} name={`${oneUser.username} (${oneUser.role})`} />
-        ))}
-      </div>
+      <div className='video-call-layout'>
+        <div>
+          <div className='video-grid'>
+            {localStream && <VideoTile stream={localStream} name={`${user.username} (you)`} muted />}
+            {remoteUsers.map((oneUser) => (
+              <VideoTile key={oneUser.socketId} stream={oneUser.stream} name={`${oneUser.username} (${oneUser.role})`} />
+            ))}
+          </div>
 
-      {remoteUsers.length === 0 && <p>Waiting for others to join...</p>}
+          {remoteUsers.length === 0 && <p>Waiting for others to join...</p>}
 
-      <div className='call-controls'>
-        <button onClick={handleToggleMic}>{micOn ? 'Mute' : 'Unmute'}</button>
-        <button onClick={handleToggleCamera}>{cameraOn ? 'Camera Off' : 'Camera On'}</button>
-        <button onClick={handleLeave}>{user.role === 'instructor' ? 'End Call' : 'Leave'}</button>
+          <div className='call-controls'>
+            <button onClick={handleToggleMic} disabled={!localStream}>{micOn ? 'Mute' : 'Unmute'}</button>
+            <button onClick={handleToggleCamera} disabled={!localStream}>{cameraOn ? 'Camera Off' : 'Camera On'}</button>
+            <button onClick={handleLeave}>{user.role === 'instructor' ? 'End Call' : 'Leave'}</button>
+          </div>
+        </div>
+        <VideoCallChat socket={socket} joined={joined} user={user} />
       </div>
     </div>
   )
