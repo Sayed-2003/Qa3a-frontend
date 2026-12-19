@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { cancelBooking, getMyBookings } from "../services/bookingService";
 
+function canCancel(booking) {
+  const end = Date.parse(`${booking.date.slice(0, 10)}T${booking.endTime}:00Z`);
+  return ["pending", "approved"].includes(booking.status) && end > Date.now();
+}
+
 function MyBookingsPage() {
   const [bookings, setBookings] = useState({ upcoming: [], past: [] });
   const [loading, setLoading] = useState(true);
@@ -22,7 +27,12 @@ function MyBookingsPage() {
     loadBookings();
   }, []);
 
-  async function handleCancel(id) {
+  async function handleCancel(booking) {
+    if (!canCancel(booking)) {
+      setError("This booking can no longer be cancelled.");
+      return;
+    }
+    const id = booking._id;
     try {
       setCancellingId(id);
       setError("");
@@ -35,7 +45,7 @@ function MyBookingsPage() {
     }
   }
 
-  function renderBookings(items) {
+  function renderBookings(items, upcoming = false) {
     if (items.length === 0) return <p>No bookings found.</p>;
 
     return (
@@ -44,33 +54,35 @@ function MyBookingsPage() {
           <tr>
             <th>Classroom</th>
             <th>Date</th>
-            <th>Time</th>
+            <th>Time (UTC)</th>
             <th>Purpose</th>
             <th>Attendees</th>
             <th>Status</th>
-            <th>Action</th>
+            {upcoming && <th>Action</th>}
           </tr>
         </thead>
         <tbody>
           {items.map((booking) => (
             <tr key={booking._id}>
               <td>{booking.classroom?.name || "-"}</td>
-              <td>{new Date(booking.date).toLocaleDateString()}</td>
+              <td>{booking.date.slice(0, 10)}</td>
               <td>{booking.startTime} - {booking.endTime}</td>
               <td>{booking.purpose}</td>
               <td>{booking.attendees}</td>
               <td>{booking.status}</td>
-              <td>
-                {!['cancelled', 'rejected'].includes(booking.status) && (
-                  <button
-                    type="button"
-                    disabled={cancellingId === booking._id}
-                    onClick={() => handleCancel(booking._id)}
-                  >
-                    {cancellingId === booking._id ? "Cancelling..." : "Cancel"}
-                  </button>
-                )}
-              </td>
+              {upcoming && (
+                <td>
+                  {canCancel(booking) && (
+                    <button
+                      type="button"
+                      disabled={cancellingId !== null}
+                      onClick={() => handleCancel(booking)}
+                    >
+                      {cancellingId === booking._id ? "Cancelling..." : "Cancel"}
+                    </button>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -87,7 +99,7 @@ function MyBookingsPage() {
       ) : (
         <>
           <h2>Upcoming bookings</h2>
-          {renderBookings(bookings.upcoming || [])}
+          {renderBookings(bookings.upcoming || [], true)}
 
           <h2>Past bookings</h2>
           {renderBookings(bookings.past || [])}
