@@ -58,6 +58,7 @@ function MyBookingsPage() {
             <th>Purpose</th>
             <th>Attendees</th>
             <th>Status</th>
+            <th>Admin note</th>
             {upcoming && <th>Action</th>}
           </tr>
         </thead>
@@ -70,6 +71,7 @@ function MyBookingsPage() {
               <td>{booking.purpose}</td>
               <td>{booking.attendees}</td>
               <td>{booking.status}</td>
+              <td>{booking.adminNote || "-"}</td>
               {upcoming && (
                 <td>
                   {canCancel(booking) && (
