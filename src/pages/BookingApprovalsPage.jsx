@@ -5,6 +5,10 @@ import {
   rejectBooking,
 } from "../services/bookingService";
 
+function hasEnded(booking) {
+  return Date.parse(`${booking.date.slice(0, 10)}T${booking.endTime}:00Z`) <= Date.now()
+}
+
 function BookingApprovalsPage() {
   const [bookings, setBookings] = useState([]);
   const [status, setStatus] = useState("pending");
@@ -89,13 +93,25 @@ function BookingApprovalsPage() {
               <tr key={booking._id}>
                 <td>{booking.user?.username || "-"}</td>
                 <td>{booking.classroom?.name || "-"}</td>
-                <td>{new Date(booking.date).toLocaleDateString()}</td>
+                <td>{booking.date.slice(0, 10)}</td>
                 <td>{booking.startTime} - {booking.endTime}</td>
                 <td>{booking.purpose}</td>
                 <td>{booking.attendees}</td>
                 <td>{booking.status}</td>
                 <td>
-                  {booking.status === "pending" && (
+                  {booking.status === "pending" && hasEnded(booking) && (
+                    <>
+                      Ended{" "}
+                      <button
+                        type="button"
+                        disabled={savingId === booking._id}
+                        onClick={() => handleAction(booking, "reject")}
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+                  {booking.status === "pending" && !hasEnded(booking) && (
                     <>
                       <button
                         type="button"
