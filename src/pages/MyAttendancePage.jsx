@@ -19,6 +19,19 @@ function formatTime(value) {
   return value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "-"
 }
 
+function minutesOf(time) {
+  const [hours, minutes] = time.split(":").map(Number)
+  return hours * 60 + minutes
+}
+
+function checkInState(booking) {
+  const now = new Date()
+  const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes()
+  if (nowMinutes < minutesOf(booking.startTime) - 15) return "notOpen"
+  if (nowMinutes > minutesOf(booking.endTime)) return "ended"
+  return "open"
+}
+
 function MyAttendancePage({ user }) {
   const [bookings, setBookings] = useState([])
   const [records, setRecords] = useState([])
@@ -97,6 +110,10 @@ function MyAttendancePage({ user }) {
                 <td>
                   {checkedInBookings.includes(booking._id) ? (
                     "Checked in"
+                  ) : checkInState(booking) === "notOpen" ? (
+                    `Opens 15 minutes before ${booking.startTime} UTC`
+                  ) : checkInState(booking) === "ended" ? (
+                    "Ended"
                   ) : (
                     <button
                       type="button"
