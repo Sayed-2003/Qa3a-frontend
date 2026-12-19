@@ -1,0 +1,126 @@
+import { useEffect, useState } from "react";
+import {
+  approveBooking,
+  getAllBookings,
+  rejectBooking,
+} from "../services/bookingService";
+
+function BookingApprovalsPage() {
+  const [bookings, setBookings] = useState([]);
+  const [status, setStatus] = useState("pending");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [savingId, setSavingId] = useState(null);
+
+  async function loadBookings() {
+    try {
+      setLoading(true);
+      setError("");
+      setBookings(await getAllBookings(status));
+    } catch (err) {
+      setError(err?.response?.data?.message || "Unable to load bookings.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadBookings();
+  }, [status]);
+
+  async function handleAction(booking, action) {
+    const adminNote = window.prompt("Admin note:", "");
+    if (adminNote === null) return;
+
+    try {
+      setSavingId(booking._id);
+      setError("");
+
+      if (action === "approve") {
+        await approveBooking(booking._id, adminNote);
+      } else {
+        await rejectBooking(booking._id, adminNote);
+      }
+
+      await loadBookings();
+    } catch (err) {
+      setError(err?.response?.data?.message || "Unable to update booking.");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  return (
+    <main>
+      <h1>Booking Approvals</h1>
+
+      <label htmlFor="booking-status">Status:</label>
+      <select
+        id="booking-status"
+        value={status}
+        onChange={(event) => setStatus(event.target.value)}
+      >
+        <option value="pending">Pending</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+
+      {error && <p className="error">{error}</p>}
+      {loading && <p>Loading...</p>}
+      {!loading && bookings.length === 0 && <p>No bookings found.</p>}
+
+      {!loading && bookings.length > 0 && (
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Classroom</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Purpose</th>
+              <th>Attendees</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bookings.map((booking) => (
+              <tr key={booking._id}>
+                <td>{booking.user?.username || "-"}</td>
+                <td>{booking.classroom?.name || "-"}</td>
+                <td>{new Date(booking.date).toLocaleDateString()}</td>
+                <td>{booking.startTime} - {booking.endTime}</td>
+                <td>{booking.purpose}</td>
+                <td>{booking.attendees}</td>
+                <td>{booking.status}</td>
+                <td>
+                  {booking.status === "pending" && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={savingId === booking._id}
+                        onClick={() => handleAction(booking, "approve")}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingId === booking._id}
+                        onClick={() => handleAction(booking, "reject")}
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </main>
+  );
+}
+
+export default BookingApprovalsPage;
