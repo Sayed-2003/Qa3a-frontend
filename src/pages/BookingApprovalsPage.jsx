@@ -81,6 +81,7 @@ function BookingApprovalsPage() {
               <th>Purpose</th>
               <th>Attendees</th>
               <th>Status</th>
+              <th>Admin note</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -94,6 +95,7 @@ function BookingApprovalsPage() {
                 <td>{booking.purpose}</td>
                 <td>{booking.attendees}</td>
                 <td>{booking.status}</td>
+                <td>{booking.adminNote || "-"}</td>
                 <td>
                   {booking.status === "pending" && (
                     <>
