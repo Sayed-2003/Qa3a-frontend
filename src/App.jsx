@@ -10,6 +10,7 @@ import ClassroomsPage from "./pages/ClassroomsPage";
 import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
 import BookClassroomPage from "./pages/BookClassroomPage";
 import MyBookingsPage from "./pages/MyBookingsPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import ManageClassroomsPage from "./pages/ManageClassroomsPage";
 import ManageUsersPage from "./pages/ManageUsersPage"
 import MyAttendancePage from "./pages/MyAttendancePage"
@@ -77,6 +78,7 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="*" element={<NotFoundPage />} />
         <Route
           path="/admin/classrooms"
           element={
