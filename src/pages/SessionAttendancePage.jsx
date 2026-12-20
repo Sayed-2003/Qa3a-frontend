@@ -86,7 +86,7 @@ function SessionAttendancePage() {
         </p>
       )}
 
-      <p>
+      <p className='session-counts'>
         Present: {session.counts.present} | Late: {session.counts.late} | Absent: {session.counts.absent} | Total: {session.total}
       </p>
 
@@ -95,7 +95,7 @@ function SessionAttendancePage() {
         <Link to={`/class-chat/${bookingId}`}>Open class chat</Link>
       </p>
 
-      <form onSubmit={handleSubmit}>
+      <form className='toolbar' onSubmit={handleSubmit}>
         <h3>Mark a student who did not scan</h3>
         <label htmlFor='student'>Username: </label>
         <input

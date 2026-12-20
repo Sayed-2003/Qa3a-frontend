@@ -1,0 +1,79 @@
+:root {
+  --font-sans: "Plus Jakarta Sans Variable", "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, monospace;
+
+  --brand-50: #f1f0ff;
+  --brand-100: #e4e1ff;
+  --brand-200: #cbc6ff;
+  --brand-300: #a9a0ff;
+  --brand-400: #8a7cff;
+  --brand-500: #6d5dfc;
+  --brand-600: #5a45ef;
+  --brand-700: #4a36d2;
+  --mint-300: #7ee6d0;
+  --mint-400: #45d4b6;
+  --mint-500: #22c3a6;
+  --mint-600: #12a08a;
+  --ink-700: #1c2340;
+  --ink-800: #131a33;
+  --ink-900: #0b1020;
+  --ink-950: #070a16;
+
+  --bg: #f8fafc;
+  --bg-glow-1: rgb(109 93 252 / 10%);
+  --bg-glow-2: rgb(34 195 166 / 8%);
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #f1f5f9;
+  --glass: rgb(255 255 255 / 80%);
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text: #0f172a;
+  --text-2: #334155;
+  --muted: #64748b;
+
+  --primary: var(--brand-600);
+  --primary-hover: var(--brand-500);
+  --primary-strong: var(--brand-700);
+  --primary-soft: var(--brand-50);
+  --primary-ring: var(--brand-100);
+  --primary-contrast: #ffffff;
+  --gradient: linear-gradient(90deg, var(--brand-600), var(--brand-500));
+  --gradient-accent: linear-gradient(135deg, var(--brand-400), var(--mint-500));
+  --gradient-text: linear-gradient(90deg, var(--brand-300), #ffffff 55%, var(--mint-300));
+  --grid-lines: linear-gradient(to right, rgb(255 255 255 / 5%) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 5%) 1px, transparent 1px);
+  --gradient-soft: linear-gradient(135deg, var(--brand-50) 0%, #e9faf6 100%);
+
+  --success: #047857;
+  --success-soft: #ecfdf5;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --danger: #e11d48;
+  --danger-hover: #be123c;
+  --danger-soft: #fff1f2;
+  --info: var(--brand-700);
+  --info-soft: var(--brand-50);
+  --neutral-soft: #f1f5f9;
+
+  --chart-1: var(--brand-500);
+  --chart-2: var(--mint-500);
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-xs: 0 1px 2px rgb(15 23 42 / 5%);
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 16px -4px rgb(15 23 42 / 8%);
+  --shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 16px -4px rgb(15 23 42 / 8%);
+  --shadow-lg: 0 2px 4px rgb(15 23 42 / 4%), 0 16px 40px -12px rgb(15 23 42 / 18%);
+  --shadow-primary: 0 10px 30px -10px rgb(109 93 252 / 60%);
+
+  --sidebar-width: 288px;
+  --content-width: 1280px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
+}

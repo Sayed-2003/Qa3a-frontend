@@ -50,7 +50,7 @@ function ClassroomDetailsPage({ user }) {
   const underMaintenance = classroom.status === "maintenance";
 
   return (
-    <main>
+    <main className="classroom-details">
       <Link to="/classrooms">Back to classrooms</Link>
       <h1>{classroom.name}</h1>
 
@@ -63,13 +63,13 @@ function ClassroomDetailsPage({ user }) {
         {classroom.floor !== undefined && `, floor ${classroom.floor}`}
       </p>
       <p>Capacity: {classroom.capacity}</p>
-      <p>Status: {classroom.status}</p>
-      {classroom.description && <p>{classroom.description}</p>}
+      <p>Status: <span className={`badge badge--${classroom.status}`}>{classroom.status}</span></p>
+      {classroom.description && <p className="classroom-description">{classroom.description}</p>}
 
       <h2>Equipment</h2>
-      <ul>
+      <ul className="equipment-list">
         {EQUIPMENT.map(({ key, label }) => (
-          <li key={key}>
+          <li key={key} className={classroom.equipment?.[key] ? "is-yes" : "is-no"}>
             {label}: {classroom.equipment?.[key] ? "Yes" : "No"}
           </li>
         ))}

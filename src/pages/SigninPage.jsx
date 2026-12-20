@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router'
 import toast from 'react-hot-toast'
 import { signIn } from '../services/authService'
+import AuthAside from '../components/AuthAside'
 
 function SignIn({ setUser }) {
   const navigate = useNavigate()
@@ -45,7 +46,8 @@ function SignIn({ setUser }) {
   }
 
   return (
-    <main>
+    <main className='auth-page'>
+      <AuthAside />
       <h1>Sign In</h1>
       <p className='error'>{error}</p>
       <form autoComplete='off' onSubmit={handleSubmit}>

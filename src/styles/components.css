@@ -1,0 +1,606 @@
+.app-shell button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease), box-shadow 0.2s var(--ease), transform 0.15s var(--ease), filter 0.15s var(--ease);
+}
+
+.app-shell button:hover:not(:disabled),
+.btn:hover {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.app-shell button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.app-shell button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.app-shell button[type="submit"],
+.app-shell form > button:not([type]),
+.app-shell form > div > button:not([type]),
+.btn-primary,
+.app-shell .btn-primary {
+  background: var(--gradient);
+  background-size: 140% 140%;
+  border-color: transparent;
+  color: var(--primary-contrast);
+  box-shadow: var(--shadow-primary);
+}
+
+.app-shell button[type="submit"]:hover:not(:disabled),
+.app-shell form > button:not([type]):hover:not(:disabled),
+.app-shell form > div > button:not([type]):hover:not(:disabled),
+.btn-primary:hover,
+.app-shell .btn-primary:hover:not(:disabled) {
+  background: var(--gradient);
+  background-position: 100% 0;
+  border-color: transparent;
+  color: var(--primary-contrast);
+  filter: brightness(1.07);
+}
+
+.app-shell .btn-success {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
+  background: var(--success-soft);
+}
+
+.app-shell .btn-success:hover:not(:disabled) {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+
+.app-shell .btn-danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--border));
+  background: var(--surface);
+}
+
+.app-shell .btn-danger:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.app-shell td button {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+.app-shell td > * + *,
+.app-shell td > a {
+  margin-left: 6px;
+}
+
+.app-shell td > :first-child {
+  margin-left: 0;
+}
+
+.btn-lg {
+  min-height: 50px;
+  padding: 0 26px;
+  font-size: 1rem;
+  border-radius: 14px;
+}
+
+.app-shell label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.app-shell input:not([type="checkbox"]):not([type="radio"]),
+.app-shell select,
+.app-shell textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.925rem;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+.app-shell textarea {
+  min-height: 96px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.app-shell select {
+  appearance: none;
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7489' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+.app-shell input:not([type="checkbox"]):not([type="radio"]):hover,
+.app-shell select:hover,
+.app-shell textarea:hover {
+  border-color: var(--muted);
+}
+
+.app-shell input:not([type="checkbox"]):not([type="radio"]):focus,
+.app-shell select:focus,
+.app-shell textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-ring);
+}
+
+.app-shell input::placeholder,
+.app-shell textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.app-shell input:disabled,
+.app-shell select:disabled,
+.app-shell textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.app-shell input[type="checkbox"] {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.app-shell input[type="checkbox"]::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-right: 0;
+  transform: rotate(-45deg) translate(1px, -1px) scale(0);
+  transition: transform 0.15s var(--ease);
+}
+
+.app-shell input[type="checkbox"]:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.app-shell input[type="checkbox"]:checked::after {
+  transform: rotate(-45deg) translate(1px, -1px) scale(1);
+}
+
+.app-shell form:has(> div > label) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px 20px;
+  padding: clamp(20px, 2.5vw, 28px);
+  margin-bottom: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.app-shell form > div:has(> label) {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.app-shell form > div:has(> button),
+.app-shell form > div:has(> textarea),
+.app-shell form > fieldset,
+.app-shell form > h2,
+.app-shell form > h3 {
+  grid-column: 1 / -1;
+}
+
+.app-shell form > div:has(> button) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.app-shell form:has(> div > label) > button {
+  justify-self: start;
+  align-self: end;
+}
+
+.app-shell fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-shell fieldset legend {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.app-shell fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.85rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s var(--ease);
+}
+
+.app-shell fieldset label:hover {
+  border-color: var(--primary);
+}
+
+.app-shell fieldset label:has(input:checked) {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.toolbar,
+.app-shell form.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 14px;
+  padding: 16px 18px;
+  margin-bottom: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.toolbar label {
+  align-self: center;
+  margin-right: -4px;
+}
+
+.app-shell .toolbar input:not([type="checkbox"]),
+.app-shell .toolbar select {
+  width: auto;
+  min-width: 170px;
+  flex: 0 1 220px;
+}
+
+.app-shell table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 4px 0 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+
+.app-shell th {
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.app-shell td {
+  white-space: nowrap;
+  padding: 12px 14px;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.app-shell td:has(> button),
+.app-shell td:has(> .badge),
+.app-shell td:has(> select),
+.app-shell td:has(> input) {
+  white-space: nowrap;
+}
+
+.app-shell td:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.app-shell tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.app-shell tbody tr {
+  transition: background 0.15s var(--ease);
+}
+
+.app-shell tbody tr:hover {
+  background: var(--surface-2);
+}
+
+.app-shell td input:not([type="checkbox"]):not([type="radio"]),
+.app-shell td select {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 0.85rem;
+  width: auto;
+  min-width: 0;
+  max-width: 150px;
+}
+
+.app-shell td select {
+  padding-right: 32px;
+  background-position: right 8px center;
+}
+
+.app-shell table:has(th:nth-child(7)) {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 900px) {
+  .app-shell table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.5;
+  text-transform: capitalize;
+  white-space: nowrap;
+  background: var(--neutral-soft);
+  color: var(--muted);
+}
+
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge--approved,
+.badge--active,
+.badge--present,
+.badge--live {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.badge--pending,
+.badge--maintenance,
+.badge--late {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.badge--rejected,
+.badge--absent {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.badge--student,
+.badge--instructor,
+.badge--admin,
+.badge--weekly {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.badge--admin {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.app-shell .error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin: 0 0 18px;
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.app-shell .error::before {
+  content: "!";
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.app-shell .error:empty {
+  display: none;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+}
+
+.list-cards {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.list-cards > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-xs);
+  color: var(--text-2);
+}
+
+.quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0;
+}
+
+.quick-links a {
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  box-shadow: var(--shadow-xs);
+  transition: all 0.2s var(--ease);
+}
+
+.quick-links a::after {
+  content: "→";
+  color: var(--muted);
+  transition: transform 0.2s var(--ease);
+}
+
+.quick-links a:hover {
+  text-decoration: none;
+  border-color: var(--primary);
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.quick-links a:hover::after {
+  color: var(--primary);
+  transform: translateX(3px);
+}
+
+.app-shell > :not(nav) > a:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.app-shell > :not(nav) > a:first-child::before {
+  content: "←";
+  transition: transform 0.2s var(--ease);
+}
+
+.app-shell > :not(nav) > a:first-child:hover {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.app-shell > :not(nav) > a:first-child:hover::before {
+  transform: translateX(-3px);
+}
+
+.app-shell > :not(nav) > h1:first-child,
+.app-shell > :not(nav) > a:first-child + h1 {
+  margin-bottom: 0.35em;
+}
+
+.app-shell > :not(nav) > h1 + p {
+  color: var(--muted);
+  margin-bottom: 1.75rem;
+}
+
+.app-shell > :not(nav) > h1:has(+ :not(p)) {
+  margin-bottom: 1.25rem;
+}

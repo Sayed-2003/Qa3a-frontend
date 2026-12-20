@@ -272,7 +272,7 @@ function ManageClassroomsPage() {
                     .map(({ label }) => label)
                     .join(", ") || "None"}
                 </td>
-                <td>{room.status}</td>
+                <td><span className={`badge badge--${room.status}`}>{room.status}</span></td>
                 <td>
                   <button type="button" onClick={() => startEdit(room)}>
                     Edit
@@ -281,7 +281,7 @@ function ManageClassroomsPage() {
                     {room.status === "maintenance" ? "Set active" : "Set maintenance"}
                   </button>
                   <Link to={`/admin/classrooms/${room._id}/qr`}>QR code</Link>
-                  <button type="button" onClick={() => handleDelete(room)}>
+                  <button type="button" className="btn-danger" onClick={() => handleDelete(room)}>
                     Delete
                   </button>
                 </td>

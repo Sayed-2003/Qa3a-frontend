@@ -109,7 +109,7 @@ function MyAttendancePage({ user }) {
                 <td>{booking.purpose}</td>
                 <td>
                   {checkedInBookings.includes(booking._id) ? (
-                    "Checked in"
+                    <span className="badge badge--present">Checked in</span>
                   ) : checkInState(booking) === "notOpen" ? (
                     `Opens 15 minutes before ${booking.startTime} (${TIME_ZONE_LABEL})`
                   ) : checkInState(booking) === "ended" ? (
@@ -156,7 +156,7 @@ function MyAttendancePage({ user }) {
                 <td>{formatDate(record.date)}</td>
                 <td>{record.classroom?.name || "-"}</td>
                 <td>{record.booking ? `${record.booking.startTime} - ${record.booking.endTime}` : "-"}</td>
-                <td>{record.status}</td>
+                <td><span className={`badge badge--${record.status}`}>{record.status}</span></td>
                 <td>{formatTime(record.checkInTime)}</td>
                 <td>{record.notes || "-"}</td>
                 <td>

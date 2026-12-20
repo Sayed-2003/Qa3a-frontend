@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router"
 import toast from "react-hot-toast"
 import { signUp } from "../services/authService"
+import AuthAside from "../components/AuthAside"
 
 function Signup() {
   const navigate = useNavigate()
@@ -59,7 +60,8 @@ function Signup() {
   }
 
   return (
-    <main>
+    <main className="auth-page">
+      <AuthAside />
       <h1>Sign Up</h1>
       <p className="error">{error}</p>
       <form onSubmit={handleSubmit}>

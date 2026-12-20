@@ -108,18 +108,19 @@ function MyBookingsPage() {
               <td>{booking.classroom?.name || "-"}</td>
               <td>
                 {booking.date.slice(0, 10)}
-                {booking.seriesId && " (weekly)"}
+                {booking.seriesId && <span className="badge badge--weekly">weekly</span>}
               </td>
               <td>{booking.startTime} - {booking.endTime}</td>
               <td>{booking.purpose}</td>
               <td>{booking.attendees}</td>
-              <td>{booking.status}</td>
+              <td><span className={`badge badge--${booking.status}`}>{booking.status}</span></td>
               <td>{booking.adminNote || "-"}</td>
               {upcoming && (
                 <td>
                   {canCancel(booking) && (
                     <button
                       type="button"
+                      className="btn-danger"
                       disabled={cancellingId !== null}
                       onClick={() => handleCancel(booking)}
                     >
@@ -187,6 +188,7 @@ function MyBookingsPage() {
                       <td>
                         <button
                           type="button"
+                          className="btn-danger"
                           disabled={cancellingId !== null}
                           onClick={() => handleLeaveWaitlist(oneEntry)}
                         >

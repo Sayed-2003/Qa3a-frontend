@@ -139,23 +139,23 @@ function ClassroomsPage() {
 
       {!loading && !error && (
         <>
-          <p>
+          <p className="results-count">
             Showing {visibleClassrooms.length} of {classrooms.length} classrooms
           </p>
           {visibleClassrooms.length === 0 ? (
             <p>No classrooms match your search.</p>
           ) : (
-            <ul>
+            <ul className="classroom-grid">
               {visibleClassrooms.map((room) => (
-                <li key={room._id}>
+                <li key={room._id} className="classroom-card">
                   <h2>
                     <Link to={`/classrooms/${room._id}`}>{room.name}</Link>
                   </h2>                  <p>
                     {room.building}
                     {room.floor !== undefined && `, floor ${room.floor}`}
                   </p>
-                  <p>Capacity: {room.capacity}</p>
-                  <p>Status: {room.status}</p>
+                  <p>Capacity: <strong>{room.capacity}</strong></p>
+                  <p>Status: <span className={`badge badge--${room.status}`}>{room.status}</span></p>
                   <p>
                     Equipment:{" "}
                     {EQUIPMENT.filter(({ key }) => room.equipment?.[key])

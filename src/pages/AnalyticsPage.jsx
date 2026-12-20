@@ -52,7 +52,7 @@ function AnalyticsPage() {
     <div className="analytics">
       <h1>Analytics</h1>
 
-      <form onSubmit={handleSubmit}>
+      <form className="toolbar" onSubmit={handleSubmit}>
         <label htmlFor="from">From: </label>
         <input type="date" name="from" id="from" onChange={handleChange} value={formData.from} />
         <label htmlFor="to"> To: </label>

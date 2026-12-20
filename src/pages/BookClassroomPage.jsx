@@ -109,7 +109,7 @@ function BookClassroomPage() {
   }
 
   return (
-    <main>
+    <main className="booking-page">
       <Link to={`/classrooms/${id}`}>Back to classroom</Link>
       <h1>Book {classroom.name}</h1>
       <p>Booking hours: 08:00–22:00 ({TIME_ZONE_LABEL}).</p>

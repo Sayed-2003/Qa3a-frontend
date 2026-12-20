@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
+import { Bell, Building2, CalendarCheck, CalendarDays, Hourglass } from 'lucide-react'
 import { getMyBookings, getAllBookings } from '../services/bookingService'
 import { getClassrooms } from '../services/classroomService'
 import { fetchMyNotifications } from '../services/notificationService'
@@ -39,14 +40,17 @@ function MemberDashboard({ user, unreadCount }) {
     <>
       <div className="dashboard-cards">
         <div className="dashboard-card">
+          <span className="stat-icon"><CalendarCheck size={20} /></span>
           <h3>Upcoming approved</h3>
           <p className="dashboard-number">{approvedBookings.length}</p>
         </div>
         <div className="dashboard-card">
+          <span className="stat-icon"><Hourglass size={20} /></span>
           <h3>Waiting for approval</h3>
           <p className="dashboard-number">{pendingBookings.length}</p>
         </div>
         <div className="dashboard-card">
+          <span className="stat-icon"><Bell size={20} /></span>
           <h3>Unread notifications</h3>
           <p className="dashboard-number">{unreadCount}</p>
         </div>
@@ -63,7 +67,7 @@ function MemberDashboard({ user, unreadCount }) {
       {todaysBookings.length === 0 ? (
         <p>Nothing booked for today.</p>
       ) : (
-        <ul>
+        <ul className="list-cards">
           {todaysBookings.map((oneBooking) => (
             <li key={oneBooking._id}>
               {formatBooking(oneBooking)}: {oneBooking.purpose}{' '}
@@ -76,7 +80,7 @@ function MemberDashboard({ user, unreadCount }) {
       )}
 
       <h2>Quick links</h2>
-      <p>
+      <p className="quick-links">
         <Link to="/classrooms">Book a classroom</Link> | {' '}
         <Link to="/my-bookings">My bookings</Link> | {' '}
         <Link to="/attendance/me">My attendance</Link> | {' '}
@@ -120,20 +124,24 @@ function AdminDashboard({ unreadCount }) {
     <>
       <div className="dashboard-cards">
         <div className="dashboard-card">
+          <span className="stat-icon"><Hourglass size={20} /></span>
           <h3>Waiting for approval</h3>
           <p className="dashboard-number">{summary.pendingBookings.length}</p>
           <Link to="/admin/bookings">Review bookings</Link>
         </div>
         <div className="dashboard-card">
+          <span className="stat-icon"><CalendarDays size={20} /></span>
           <h3>Classes today</h3>
           <p className="dashboard-number">{summary.todaysBookings.length}</p>
         </div>
         <div className="dashboard-card">
+          <span className="stat-icon"><Building2 size={20} /></span>
           <h3>Classrooms</h3>
           <p className="dashboard-number">{summary.classroomsCount}</p>
           <p>Under maintenance: {summary.maintenanceCount}</p>
         </div>
         <div className="dashboard-card">
+          <span className="stat-icon"><Bell size={20} /></span>
           <h3>Unread notifications</h3>
           <p className="dashboard-number">{unreadCount}</p>
         </div>
@@ -143,7 +151,7 @@ function AdminDashboard({ unreadCount }) {
       {summary.todaysBookings.length === 0 ? (
         <p>No approved bookings today.</p>
       ) : (
-        <ul>
+        <ul className="list-cards">
           {summary.todaysBookings.map((oneBooking) => (
             <li key={oneBooking._id}>
               {formatBooking(oneBooking)}: {oneBooking.purpose} by {oneBooking.user?.username || '-'}{' '}
@@ -154,7 +162,7 @@ function AdminDashboard({ unreadCount }) {
       )}
 
       <h2>Quick links</h2>
-      <p>
+      <p className="quick-links">
         <Link to="/admin/bookings">Booking approvals</Link> | {' '}
         <Link to="/admin/classrooms">Manage classrooms</Link> | {' '}
         <Link to="/admin/users">Manage users</Link> | {' '}
@@ -183,8 +191,13 @@ function Dashboard({ user }) {
 
   return (
     <div>
-      <h1>Welcome {user.username}</h1>
-      <p>Signed in as {user.role}</p>
+      <div className="dashboard-hero">
+        <div>
+          <h1>Welcome {user.username}</h1>
+          <p className="page-intro">Signed in as {user.role}</p>
+        </div>
+        <Link to="/classrooms" className="btn btn-primary">Browse classrooms</Link>
+      </div>
       {user.role === 'admin' ? (
         <AdminDashboard unreadCount={unreadCount} />
       ) : (

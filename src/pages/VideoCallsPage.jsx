@@ -58,7 +58,7 @@ function VideoCallsPage({ user }) {
       {error && <p className='error'>{error}</p>}
 
       {user.role === 'instructor' && (
-        <form onSubmit={handleSubmit}>
+        <form className='call-form' onSubmit={handleSubmit}>
           <h2>Start a call with your students</h2>
           <label htmlFor='title'>Title: </label>
           <input
@@ -90,7 +90,7 @@ function VideoCallsPage({ user }) {
       <h2>Live calls</h2>
       {calls.length === 0 && <p>No calls right now.</p>}
       {calls.map((oneCall) => (
-        <div key={oneCall.roomId}>
+        <div key={oneCall.roomId} className='call-card'>
           <b>{oneCall.title}</b> by {oneCall.instructorName}
           {oneCall.classroomName && ` in ${oneCall.classroomName}`} ({oneCall.participantsCount} in the call) {' '}
           <button onClick={() => navigate(`/calls/${oneCall.roomId}`)}>Join</button>

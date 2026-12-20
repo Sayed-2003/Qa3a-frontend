@@ -63,7 +63,7 @@ function AttendanceRow({ record, isAdmin, onUpdate, onDelete }) {
       <td>{record.markedBy?.username || "-"}</td>
       {isAdmin && (
         <td>
-          <button type="button" disabled={saving} onClick={() => onDelete(record)}>
+          <button type="button" className="btn-danger" disabled={saving} onClick={() => onDelete(record)}>
             Delete
           </button>
         </td>
@@ -147,7 +147,7 @@ function AttendancePage({ user }) {
     <main>
       <h1>Attendance</h1>
 
-      <div>
+      <div className="toolbar">
         <label htmlFor="classroom">Classroom:</label>
         <select id="classroom" name="classroom" value={filters.classroom} onChange={handleFilterChange}>
           <option value="">All</option>

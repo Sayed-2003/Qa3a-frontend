@@ -49,7 +49,7 @@ function App() {
   }
 
   return (
-    <div>
+    <div className={user ? "app-shell app-shell--auth" : "app-shell"}>
       <Navbar user={user} handleLogout={handleLogout} />
       <Routes>
         <Route path="/" element={<Homepage />} />

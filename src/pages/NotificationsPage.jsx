@@ -64,9 +64,9 @@ function NotificationsPage() {
       {notifications.length === 0 ? (
         <p>You have no notifications yet.</p>
       ) : (
-        <ul>
+        <ul className="notification-list">
           {notifications.map((oneNotification) => (
-            <li key={oneNotification._id} style={{ fontWeight: oneNotification.isRead ? 'normal' : 'bold' }}>
+            <li key={oneNotification._id} className={oneNotification.isRead ? '' : 'is-unread'}>
               <span>{new Date(oneNotification.createdAt).toLocaleString()}: </span>
               {oneNotification.link ? (
                 <Link to={oneNotification.link} onClick={() => handleRead(oneNotification)}>{oneNotification.message}</Link>

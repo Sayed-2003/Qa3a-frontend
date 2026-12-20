@@ -38,7 +38,7 @@ function AvailabilityCalendar({ classroomId }) {
   const loading = !error && (!availability || availability.date !== date);
 
   return (
-    <section>
+    <section className="availability">
       <h2>Availability</h2>
       <label htmlFor="availability-date">Date:</label>
       <input
@@ -64,7 +64,7 @@ function AvailabilityCalendar({ classroomId }) {
           ) : availability.freeSlots.length === 0 ? (
             <p>No free slots on this date.</p>
           ) : (
-            <ul>
+            <ul className="slot-list slot-list--free">
               {availability.freeSlots.map((slot) => (
                 <li key={slot.startTime}>
                   {slot.startTime} - {slot.endTime}
@@ -77,7 +77,7 @@ function AvailabilityCalendar({ classroomId }) {
           {availability.bookedSlots.length === 0 ? (
             <p>Nothing booked on this date.</p>
           ) : (
-            <ul>
+            <ul className="slot-list slot-list--booked">
               {availability.bookedSlots.map((slot) => (
                 <li key={slot.bookingId}>
                   {slot.startTime} - {slot.endTime} ({slot.status})
