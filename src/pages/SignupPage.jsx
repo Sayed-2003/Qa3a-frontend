@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useNavigate } from "react-router"
 import toast from "react-hot-toast"
 import { signUp } from "../services/authService"
+import AuthForm from "../components/AuthForm"
 
 function Signup() {
   const navigate = useNavigate()
@@ -41,7 +42,6 @@ function Signup() {
     const validationError = validateForm()
     if (validationError) {
       setError(validationError)
-      toast.error(validationError)
       return
     }
 
@@ -53,67 +53,18 @@ function Signup() {
     } catch (err) {
       const message = err?.response?.data?.message || "Unable to sign up. Please try again."
       setError(message)
-      toast.error(message)
       setSubmitting(false)
     }
   }
 
   return (
-    <main>
-      <h1>Sign Up</h1>
-      <p className="error">{error}</p>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="username">Username:</label>
-          <input
-            type="text"
-            id="username"
-            value={username}
-            name="username"
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor="email">Email:</label>
-          <input
-            type="email"
-            id="email"
-            value={email}
-            name="email"
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor="password">Password:</label>
-          <input
-            type="password"
-            id="password"
-            value={password}
-            name="password"
-            onChange={handleChange}
-            minLength={6}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor="confirm">Confirm Password:</label>
-          <input
-            type="password"
-            id="confirm"
-            value={passwordConf}
-            name="passwordConf"
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <div>
-          <button type="submit" disabled={submitting}>{submitting ? 'Signing up...' : 'Sign Up'}</button>
-          <button type="button" onClick={() => navigate("/")}>Cancel</button>
-        </div>
-      </form>
-    </main>
+    <AuthForm signup
+      formData={formData}
+      error={error}
+      submitting={submitting}
+      onChange={handleChange}
+      onSubmit={handleSubmit}
+    />
   )
 }
 export default Signup

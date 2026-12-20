@@ -303,7 +303,7 @@ function VideoRoomPage({ user }) {
 
   if (!mediaMode) {
     return (
-      <main>
+      <main className='center-card'>
         <h1>Join video call</h1>
         <p>Choose how to join. You can listen, watch, and chat even without a camera or microphone.</p>
         <button type='button' onClick={() => setMediaMode('available')}>Join with available devices</button>{' '}
@@ -340,7 +340,7 @@ function VideoRoomPage({ user }) {
             {navigator.mediaDevices?.getDisplayMedia && (
               <button onClick={handleShareScreen} disabled={!joined}>{screenStream ? 'Stop sharing' : 'Share screen'}</button>
             )}
-            <button onClick={handleLeave}>{user.role === 'instructor' ? 'End Call' : 'Leave'}</button>
+            <button className='btn-danger' onClick={handleLeave}>{user.role === 'instructor' ? 'End Call' : 'Leave'}</button>
           </div>
         </div>
         <VideoCallChat socket={socket} joined={joined} user={user} />

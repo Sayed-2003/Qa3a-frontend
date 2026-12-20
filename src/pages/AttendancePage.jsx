@@ -1,3 +1,5 @@
+import { loadPageData } from "../utils/requestControl"
+import Loading from "../components/Loading"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 import { deleteAttendance, getAttendance, updateAttendance } from "../services/attendanceService"
@@ -63,7 +65,7 @@ function AttendanceRow({ record, isAdmin, onUpdate, onDelete }) {
       <td>{record.markedBy?.username || "-"}</td>
       {isAdmin && (
         <td>
-          <button type="button" disabled={saving} onClick={() => onDelete(record)}>
+          <button type="button" className="btn-danger" disabled={saving} onClick={() => onDelete(record)}>
             Delete
           </button>
         </td>
@@ -81,36 +83,29 @@ function AttendancePage({ user }) {
 
   const isAdmin = user.role === "admin"
 
-  useEffect(() => {
-    async function loadClassrooms() {
-      try {
-        setClassrooms(await getClassrooms())
-      } catch (err) {
-        setError(getErrorMessage(err, "Unable to load classrooms."))
-      }
-    }
+  const [roomError, setRoomError] = useState("")
 
-    loadClassrooms()
+  useEffect(() => {
+    return loadPageData(getClassrooms, {
+      onData: setClassrooms,
+      setError: setRoomError,
+      fallback: "Unable to load classrooms.",
+    })
   }, [])
 
   useEffect(() => {
-    async function loadRecords() {
-      setLoading(true)
-      try {
-        const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value))
-        setRecords(await getAttendance(params))
-      } catch (err) {
-        setError(getErrorMessage(err, "Unable to load attendance."))
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadRecords()
+    const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value))
+    return loadPageData(() => getAttendance(params), {
+      onData: setRecords,
+      setError,
+      setLoading,
+      fallback: "Unable to load attendance.",
+    })
   }, [filters])
 
   function handleFilterChange(event) {
     setError("")
+    setLoading(true)
     setFilters({ ...filters, [event.target.name]: event.target.value })
   }
 
@@ -147,7 +142,7 @@ function AttendancePage({ user }) {
     <main>
       <h1>Attendance</h1>
 
-      <div>
+      <div className="toolbar">
         <label htmlFor="classroom">Classroom:</label>
         <select id="classroom" name="classroom" value={filters.classroom} onChange={handleFilterChange}>
           <option value="">All</option>
@@ -166,9 +161,9 @@ function AttendancePage({ user }) {
         </select>
       </div>
 
-      {error && <p className="error">{error}</p>}
+      {(error || roomError) && <p className="error">{error || roomError}</p>}
 
-      {loading && <p>Loading...</p>}
+      {loading && <Loading />}
       {!loading && records.length === 0 && <p>No attendance records found.</p>}
       {!loading && records.length > 0 && (
         <table>

@@ -1,0 +1,79 @@
+:root {
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, monospace;
+
+  --brand-50: #edf3ff;
+  --brand-100: #dce8ff;
+  --brand-200: #bdd4ff;
+  --brand-300: #92b9ff;
+  --brand-400: #608fff;
+  --brand-500: #376dfb;
+  --brand-600: #2055ed;
+  --brand-700: #153fbd;
+  --sky-300: #9fdcff;
+  --sky-400: #64c6ff;
+  --sky-500: #259ffc;
+  --sky-600: #0879cf;
+  --ink-700: #1c2340;
+  --ink-800: #131a33;
+  --ink-900: #0b1936;
+  --ink-950: #070a16;
+
+  --bg: #f6f8fd;
+  --bg-glow-1: transparent;
+  --bg-glow-2: transparent;
+  --surface: #ffffff;
+  --surface-2: #f6f8fd;
+  --surface-3: #edf1fa;
+  --glass: rgb(255 255 255 / 80%);
+  --border: #e0e6f1;
+  --border-strong: #cbd5e1;
+
+  --text: #101d38;
+  --text-2: #354665;
+  --muted: #596982;
+
+  --primary: var(--brand-600);
+  --primary-hover: var(--brand-500);
+  --primary-strong: var(--brand-700);
+  --primary-soft: var(--brand-50);
+  --primary-ring: var(--brand-100);
+  --primary-contrast: #ffffff;
+  --gradient: linear-gradient(115deg, #2965fc, #1844dc);
+  --gradient-accent: linear-gradient(135deg, var(--brand-400), var(--sky-500));
+  --gradient-text: linear-gradient(90deg, var(--brand-300), #ffffff 55%, var(--sky-300));
+  --grid-lines: linear-gradient(to right, rgb(255 255 255 / 5%) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 5%) 1px, transparent 1px);
+  --gradient-soft: linear-gradient(135deg, var(--brand-50) 0%, #e9f6ff 100%);
+
+  --success: #047857;
+  --success-soft: #ecfdf5;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --danger: #e11d48;
+  --danger-hover: #be123c;
+  --danger-soft: #fff1f2;
+  --info: var(--brand-700);
+  --info-soft: var(--brand-50);
+  --neutral-soft: #edf1fa;
+
+  --chart-1: var(--brand-500);
+  --chart-2: var(--sky-500);
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-xs: 0 1px 2px rgb(15 23 42 / 5%);
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 16px -4px rgb(15 23 42 / 8%);
+  --shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 16px -4px rgb(15 23 42 / 8%);
+  --shadow-lg: 0 2px 4px rgb(15 23 42 / 4%), 0 16px 40px -12px rgb(15 23 42 / 18%);
+  --shadow-primary: 0 5px 14px -5px rgb(22 78 229 / 38%);
+
+  --sidebar-width: 288px;
+  --content-width: 1280px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
+}

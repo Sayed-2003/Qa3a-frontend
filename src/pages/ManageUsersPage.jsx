@@ -1,3 +1,4 @@
+import Loading from "../components/Loading"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 import { getAllUsers, updateUserRole, updateUserStatus } from "../services/userService"
@@ -80,7 +81,7 @@ function ManageUsersPage({ user }) {
     <main>
       <h1>Manage Users</h1>
 
-      <div>
+      <div className="toolbar">
         <label htmlFor="search">Search:</label>
         <input
           type="text"
@@ -104,7 +105,7 @@ function ManageUsersPage({ user }) {
 
       {error && <p className="error">{error}</p>}
 
-      {loading && <p>Loading...</p>}
+      {loading && <Loading />}
       {!loading && visibleUsers.length === 0 && <p>No users found.</p>}
       {visibleUsers.length > 0 && (
         <table>
@@ -127,7 +128,7 @@ function ManageUsersPage({ user }) {
                   <td>{oneUser.email}</td>
                   <td>
                     {isMe ? (
-                      oneUser.role
+                      <span className={`badge badge--${oneUser.role}`}>{oneUser.role}</span>
                     ) : (
                       <select
                         aria-label={`Role for ${oneUser.username}`}
@@ -141,10 +142,10 @@ function ManageUsersPage({ user }) {
                       </select>
                     )}
                   </td>
-                  <td>{oneUser.isActive ? "Active" : "Disabled"}</td>
+                  <td><span className={`badge badge--${oneUser.isActive ? "active" : "disabled"}`}>{oneUser.isActive ? "Active" : "Disabled"}</span></td>
                   <td>
                     {!isMe && (
-                      <button type="button" disabled={saving} onClick={() => handleStatusChange(oneUser)}>
+                      <button type="button" className={oneUser.isActive ? "btn-danger" : ""} disabled={saving} onClick={() => handleStatusChange(oneUser)}>
                         {oneUser.isActive ? "Disable" : "Enable"}
                       </button>
                     )}

@@ -1,3 +1,4 @@
+import Loading from "../components/Loading"
 import { useEffect, useState } from "react";
 import {
   approveBooking,
@@ -77,6 +78,7 @@ function BookingApprovalsPage() {
     <main>
       <h1>Booking Approvals</h1>
 
+      <div className="toolbar">
       <label htmlFor="booking-status">Status:</label>
       <select
         id="booking-status"
@@ -88,9 +90,10 @@ function BookingApprovalsPage() {
         <option value="rejected">Rejected</option>
         <option value="cancelled">Cancelled</option>
       </select>
+      </div>
 
       {error && <p className="error">{error}</p>}
-      {loading && <p>Loading...</p>}
+      {loading && <Loading />}
       {!loading && bookings.length === 0 && <p>No bookings found.</p>}
 
       {!loading && bookings.length > 0 && (
@@ -115,12 +118,12 @@ function BookingApprovalsPage() {
                 <td>{booking.classroom?.name || "-"}</td>
                 <td>
                   {booking.date.slice(0, 10)}
-                  {booking.seriesId && " (weekly)"}
+                  {booking.seriesId && <span className="badge badge--weekly">weekly</span>}
                 </td>
                 <td>{booking.startTime} - {booking.endTime}</td>
                 <td>{booking.purpose}</td>
                 <td>{booking.attendees}</td>
-                <td>{booking.status}</td>
+                <td><span className={`badge badge--${booking.status}`}>{booking.status}</span></td>
                 <td>{booking.adminNote || "-"}</td>
                 <td>
                   {booking.status === "pending" && hasEnded(booking) && (
@@ -128,6 +131,7 @@ function BookingApprovalsPage() {
                       Ended{" "}
                       <button
                         type="button"
+                        className="btn-danger"
                         disabled={savingId === booking._id}
                         onClick={() => handleAction(booking, "reject")}
                       >
@@ -139,6 +143,7 @@ function BookingApprovalsPage() {
                     <>
                       <button
                         type="button"
+                        className="btn-success"
                         disabled={savingId === booking._id}
                         onClick={() => handleAction(booking, "approve")}
                       >
@@ -147,6 +152,7 @@ function BookingApprovalsPage() {
                       {booking.seriesId && (
                         <button
                           type="button"
+                          className="btn-success"
                           disabled={savingId === booking._id}
                           onClick={() => handleApproveSeries(booking)}
                         >
@@ -155,6 +161,7 @@ function BookingApprovalsPage() {
                       )}
                       <button
                         type="button"
+                        className="btn-danger"
                         disabled={savingId === booking._id}
                         onClick={() => handleAction(booking, "reject")}
                       >

@@ -1,3 +1,8 @@
+import { loadPageData } from "../utils/requestControl"
+import Loading from "../components/Loading"
+import { ArrowUpRight, MapPin, SearchX, Users } from "lucide-react"
+import ClassroomFilters from "../components/ClassroomFilters";
+import RoomCover from "../components/RoomCover"
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { getClassrooms } from "../services/classroomService";
@@ -18,29 +23,13 @@ function ClassroomsPage() {
   const [filters, setFilters] = useState(emptyFilters);
 
   useEffect(() => {
-    async function loadClassrooms() {
-      try {
-        setClassrooms(await getClassrooms());
-      } catch (err) {
-        setError(err?.response?.data?.message || "Unable to load classrooms.");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadClassrooms();
-  }, []);
-
-  function handleChange(event) {
-    setFilters({ ...filters, [event.target.name]: event.target.value });
-  }
-
-  function handleEquipmentChange(event) {
-    setFilters({
-      ...filters,
-      equipment: { ...filters.equipment, [event.target.name]: event.target.checked },
-    });
-  }
+    return loadPageData(getClassrooms, {
+      onData: setClassrooms,
+      setError,
+      setLoading,
+      fallback: "Unable to load classrooms.",
+    })
+  }, [])
 
   const buildings = [...new Set(classrooms.map((room) => room.building))].sort();
 
@@ -60,108 +49,50 @@ function ClassroomsPage() {
   });
 
   return (
-    <main>
+    <main className="directory">
       <h1>Classrooms</h1>
+      <p>Find a room and check its schedule before you book.</p>
 
-      <form onSubmit={(event) => event.preventDefault()}>
-        <div>
-          <label htmlFor="search">Search:</label>
-          <input
-            type="text"
-            id="search"
-            name="search"
-            placeholder="Name or building"
-            value={filters.search}
-            onChange={handleChange}
-          />
-        </div>
-        <div>
-          <label htmlFor="building">Building:</label>
-          <select
-            id="building"
-            name="building"
-            value={filters.building}
-            onChange={handleChange}
-          >
-            <option value="">All</option>
-            {buildings.map((building) => (
-              <option key={building} value={building}>
-                {building}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="minCapacity">Minimum capacity:</label>
-          <input
-            type="number"
-            min="1"
-            id="minCapacity"
-            name="minCapacity"
-            value={filters.minCapacity}
-            onChange={handleChange}
-          />
-        </div>
-        <div>
-          <label htmlFor="status">Status:</label>
-          <select
-            id="status"
-            name="status"
-            value={filters.status}
-            onChange={handleChange}
-          >
-            <option value="">All</option>
-            <option value="active">Active</option>
-            <option value="maintenance">Maintenance</option>
-          </select>
-        </div>
-        <fieldset>
-          <legend>Equipment</legend>
-          {EQUIPMENT.map(({ key, label }) => (
-            <label key={key}>
-              <input
-                type="checkbox"
-                name={key}
-                checked={Boolean(filters.equipment[key])}
-                onChange={handleEquipmentChange}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <button type="button" onClick={() => setFilters(emptyFilters)}>
-          Clear filters
-        </button>
-      </form>
+      <ClassroomFilters
+        filters={filters}
+        setFilters={setFilters}
+        buildings={buildings}
+        onReset={() => setFilters(emptyFilters)}
+      >
+        {!loading && !error && (
+          <p className="results-count" role="status">
+            <strong>{visibleClassrooms.length}</strong> of {classrooms.length} classrooms
+          </p>
+        )}
+      </ClassroomFilters>
 
       {error && <p className="error">{error}</p>}
-      {loading && <p>Loading...</p>}
+      {loading && <Loading />}
 
       {!loading && !error && (
         <>
-          <p>
-            Showing {visibleClassrooms.length} of {classrooms.length} classrooms
-          </p>
           {visibleClassrooms.length === 0 ? (
-            <p>No classrooms match your search.</p>
+            <div className="empty-state">
+              <SearchX size={28} /> No classrooms match these filters.
+              <button type="button" onClick={() => setFilters(emptyFilters)}>Show all rooms</button>
+            </div>
           ) : (
-            <ul>
+            <ul className="classroom-grid">
               {visibleClassrooms.map((room) => (
-                <li key={room._id}>
+                <li key={room._id} className="classroom-card">
+                  <RoomCover room={room} />
                   <h2>
-                    <Link to={`/classrooms/${room._id}`}>{room.name}</Link>
-                  </h2>                  <p>
-                    {room.building}
+                    <Link to={`/classrooms/${room._id}`}>{room.name}<ArrowUpRight size={20} /></Link>
+                  </h2>
+                  <p>
+                    <MapPin size={16} /> {room.building}
                     {room.floor !== undefined && `, floor ${room.floor}`}
                   </p>
-                  <p>Capacity: {room.capacity}</p>
-                  <p>Status: {room.status}</p>
-                  <p>
-                    Equipment:{" "}
+                  <p><Users size={16} /> {room.capacity} seats</p>
+                  <div className="equipment-tags">
                     {EQUIPMENT.filter(({ key }) => room.equipment?.[key])
-                      .map(({ label }) => label)
-                      .join(", ") || "None"}
-                  </p>
+                      .map(({ key, label }) => <span key={key}>{label}</span>)}
+                  </div>
                 </li>
               ))}
             </ul>

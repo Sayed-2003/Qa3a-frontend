@@ -1,0 +1,198 @@
+.directory { container-type: inline-size; }
+
+.room-filters {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(235px, 1fr) minmax(156px, .55fr) 143px 166px auto;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  box-shadow: 0 3px 12px rgb(20 60 120 / 5%);
+}
+
+.room-filters > label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.room-filters > label > svg {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.room-filters > label:focus-within > svg { color: var(--primary); }
+
+.app-shell .directory .room-filters > label :is(input, select) {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px 0 37px;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: .85rem;
+  font-weight: 500;
+  color: var(--text-2);
+  box-shadow: none;
+  text-overflow: ellipsis;
+  transition: background-color .2s, border-color .2s, box-shadow .2s;
+}
+
+.app-shell .directory .room-filters > label select { padding-right: 30px; }
+
+.app-shell .directory .room-filters .room-search input,
+.app-shell .directory .room-filters > label :is(input, select):hover {
+  background-color: var(--surface-2);
+}
+
+.app-shell .directory .room-filters > label :is(input, select):focus {
+  background-color: white;
+  border-color: var(--brand-400);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.room-filters > label > span {
+  position: absolute;
+  right: 10px;
+  color: var(--muted);
+  font-size: .75rem;
+  pointer-events: none;
+}
+
+.app-shell .directory .room-filters > label input:has(+ span) {
+  padding-right: 72px;
+  appearance: textfield;
+}
+
+.room-filters input[type="number"]::-webkit-inner-spin-button { appearance: none; }
+
+.app-shell .room-filters > .equipment-menu {
+  position: relative;
+  grid-column: auto;
+  display: block;
+  padding: 0;
+}
+
+.app-shell .equipment-menu > button {
+  width: 100%;
+  font-size: .84rem;
+  gap: 7px;
+  padding: 0 12px;
+  border-color: var(--border);
+  color: var(--text-2);
+  box-shadow: none;
+}
+
+.app-shell .equipment-menu > button:is(:hover, [aria-expanded="true"], :has(span)) {
+  background: var(--primary-soft);
+  border-color: var(--brand-200);
+  color: var(--primary-strong);
+  transform: none;
+}
+
+.equipment-menu > button span {
+  font-size: .72rem;
+  border-radius: 50%;
+  line-height: 18px;
+  width: 18px;
+  background: var(--primary);
+  color: white;
+}
+
+.equipment-menu > button svg:last-child { transition: transform .2s; }
+.equipment-menu > button[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+
+#equipment-options {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(220px, 90cqi);
+  padding: 6px;
+  background: white;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  animation: rise .2s var(--ease);
+}
+
+#equipment-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  font-size: .85rem;
+  font-weight: 500;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#equipment-options label:hover { background: var(--surface-2); }
+#equipment-options label:has(:checked) { color: var(--primary-strong); background: var(--primary-soft); }
+#equipment-options input { margin-left: auto; width: 16px; height: 16px; }
+
+.room-filter-summary {
+  margin: 15px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.room-filter-summary:empty { display: none; }
+.results-count { font-size: .84rem; color: var(--muted); margin: 0 8px 0 0; }
+
+.app-shell .room-filter-summary button {
+  font-size: .78rem;
+  font-weight: 550;
+  min-height: 28px;
+  padding: 0 9px;
+  gap: 5px;
+  background: var(--brand-100);
+  color: var(--primary-strong);
+  box-shadow: none;
+  border: 0;
+  border-radius: 8px;
+}
+
+.app-shell .room-filter-summary .clear-filters { background: transparent; margin-left: auto; }
+.app-shell .room-filter-summary button:hover:not(:disabled) { background: var(--brand-200); }
+
+@container (min-width: 931px) {
+  .room-filters > label:nth-child(n+3)::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    height: 19px;
+    border-left: 1px solid var(--border);
+  }
+}
+
+@container (max-width: 930px) {
+  .room-filters { grid-template-columns: 1fr 143px 166px auto; }
+  .room-search { grid-column: 1 / -1; }
+}
+
+@container (max-width: 690px) {
+  .room-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-shell .directory .room-filters > label :is(input, select) { border-color: var(--border); }
+  .app-shell .directory .room-filters .room-search input { font-size: 1rem; }
+  .app-shell .room-filter-summary button { min-height: 34px; }
+  #equipment-options label { min-height: 44px; }
+}
+
+@container (max-width: 390px) {
+  .room-filters > label:not(.room-search) svg, .equipment-menu > button svg:first-child { display: none; }
+  .app-shell .directory .room-filters > label:not(.room-search) :is(input, select) { padding-left: 8px; }
+  .app-shell .equipment-menu > button { padding: 0 5px; gap: 4px; }
+}
+
+@container (max-width: 300px) {
+  .room-filters { grid-template-columns: minmax(0, 1fr); }
+}

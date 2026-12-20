@@ -1,3 +1,7 @@
+import { loadPageData } from "../utils/requestControl"
+import Loading from "../components/Loading"
+import BookingSummary from "../components/BookingSummary"
+import { Clock3, Send } from "lucide-react"
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getAvailability, getClassroom } from "../services/classroomService";
@@ -36,16 +40,12 @@ function BookClassroomPage() {
   });
 
   useEffect(() => {
-    async function loadClassroom() {
-      try {
-        setClassroom(await getClassroom(id));
-      } catch (err) {
-        setError(err?.response?.data?.message || "Unable to load classroom.");
-      }
-    }
-
-    loadClassroom();
-  }, [id]);
+    return loadPageData(() => getClassroom(id), {
+      onData: setClassroom,
+      setError,
+      fallback: "Unable to load classroom.",
+    })
+  }, [id])
 
   const { date, repeatWeeks, startTime, endTime } = form;
   const maintenance = classroom?.status === "maintenance";
@@ -160,16 +160,16 @@ function BookClassroomPage() {
   if (!classroom) {
     return (
       <main>
-        {error ? <p className="error">{error}</p> : <p>Loading...</p>}
+        {error ? <p className="error">{error}</p> : <Loading />}
       </main>
     );
   }
 
   return (
-    <main>
+    <main className="booking-page">
       <Link to={`/classrooms/${id}`}>Back to classroom</Link>
       <h1>Book {classroom.name}</h1>
-      <p>Booking hours: 08:00–22:00 ({TIME_ZONE_LABEL}).</p>
+      <p><Clock3 size={17} /> Booking hours: 08:00–22:00 ({TIME_ZONE_LABEL}).</p>
 
       {error && <p className="error">{error}</p>}
       {slotTaken && (
@@ -181,14 +181,15 @@ function BookClassroomPage() {
         </p>
       )}
 
-      <form onSubmit={handleSubmit}>
-        <fieldset disabled={saving || maintenance}>
+      <div className="booking-layout">
+        <form onSubmit={handleSubmit}>
           <div>
-            <label htmlFor="date">Date:</label>
+            <label htmlFor="date">Date</label>
             <input
               type="date"
               id="date"
               name="date"
+              disabled={saving || maintenance}
               min={campusToday()}
               value={form.date}
               onChange={handleChange}
@@ -197,10 +198,71 @@ function BookClassroomPage() {
           </div>
 
           <div>
-            <label htmlFor="repeatWeeks">Repeat:</label>
+            <label htmlFor="startTime">Start time</label>
+            <select
+              id="startTime"
+              name="startTime"
+              disabled={saving || !starts.length}
+              value={starts.includes(startTime) ? startTime : ""}
+              onChange={handleChange}
+              required
+            >
+              <option value="">Select start time</option>
+              {starts.map((time) => <option key={time}>{time}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="endTime">End time</label>
+            <select
+              id="endTime"
+              name="endTime"
+              disabled={saving || !ends.length}
+              value={ends.includes(endTime) ? endTime : ""}
+              onChange={handleChange}
+              required
+            >
+              <option value="">Select end time</option>
+              {ends.map((time) => <option key={time}>{time}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="purpose">Purpose</label>
+            <input
+              type="text"
+              id="purpose"
+              placeholder="e.g. Project workshop"
+              name="purpose"
+              disabled={saving || maintenance}
+              value={form.purpose}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="attendees">Attendees</label>
+            <input
+              type="number"
+              id="attendees"
+              placeholder={`Up to ${classroom.capacity}`}
+              name="attendees"
+              disabled={saving || maintenance}
+              min="1"
+              max={classroom.capacity}
+              value={form.attendees}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="repeatWeeks">Repeat</label>
             <select
               id="repeatWeeks"
               name="repeatWeeks"
+              disabled={saving || maintenance}
               value={form.repeatWeeks}
               onChange={handleChange}
             >
@@ -224,67 +286,12 @@ function BookClassroomPage() {
               {repeatWeeks === "1" ? "No available times on this date." : "No times available across all selected weeks."}
             </p>
           )}
-          <div>
-            <label htmlFor="startTime">Start time:</label>
-            <select
-              id="startTime"
-              name="startTime"
-              disabled={!starts.length}
-              value={starts.includes(startTime) ? startTime : ""}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Select start time</option>
-              {starts.map((time) => <option key={time}>{time}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="endTime">End time:</label>
-            <select
-              id="endTime"
-              name="endTime"
-              disabled={!ends.length}
-              value={ends.includes(endTime) ? endTime : ""}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Select end time</option>
-              {ends.map((time) => <option key={time}>{time}</option>)}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="purpose">Purpose:</label>
-            <input
-              type="text"
-              id="purpose"
-              name="purpose"
-              value={form.purpose}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div>
-            <label htmlFor="attendees">Attendees:</label>
-            <input
-              type="number"
-              id="attendees"
-              name="attendees"
-              min="1"
-              max={classroom.capacity}
-              value={form.attendees}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <button type="submit" disabled={!ends.includes(endTime)}>
-            {saving ? "Submitting..." : "Submit booking"}
+          <button type="submit" disabled={saving || maintenance || !ends.includes(endTime)}>
+            <Send size={17} /> {saving ? "Submitting..." : "Submit booking"}
           </button>
-        </fieldset>
-      </form>
+        </form>
+        <BookingSummary room={classroom} form={form} />
+      </div>
     </main>
   );
 }
