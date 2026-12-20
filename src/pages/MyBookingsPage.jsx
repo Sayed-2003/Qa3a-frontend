@@ -15,21 +15,22 @@ function MyBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState(null);
-
-  async function loadBookings() {
-    try {
-      setError("");
-      setBookings(await getMyBookings());
-    } catch (err) {
-      setError(err?.response?.data?.message || "Unable to load bookings.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [refreshCount, setRefreshCount] = useState(0)
 
   useEffect(() => {
-    loadBookings();
-  }, []);
+    async function loadBookings() {
+      try {
+        setError("")
+        setBookings(await getMyBookings())
+      } catch (err) {
+        setError(err?.response?.data?.message || "Unable to load bookings.")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadBookings()
+  }, [refreshCount])
 
   async function handleCancel(booking) {
     if (!canCancel(booking)) {
@@ -42,7 +43,7 @@ function MyBookingsPage() {
       setCancellingId(id);
       setError("");
       await cancelBooking(id);
-      await loadBookings();
+      setRefreshCount(refreshCount + 1)
     } catch (err) {
       setError(err?.response?.data?.message || "Unable to cancel booking.");
     } finally {
