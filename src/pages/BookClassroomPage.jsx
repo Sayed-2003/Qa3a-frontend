@@ -27,6 +27,7 @@ function BookClassroomPage() {
     endTime: "",
     purpose: "",
     attendees: "",
+    repeatWeeks: "1",
   });
 
   useEffect(() => {
@@ -61,8 +62,10 @@ function BookClassroomPage() {
         ...form,
         purpose: form.purpose.trim(),
         attendees: Number(form.attendees),
+        repeatWeeks: Number(form.repeatWeeks),
       });
-      toast.success("Booking request sent. Wait for the admin to approve it.")
+      const weeksText = Number(form.repeatWeeks) > 1 ? ` for ${form.repeatWeeks} weeks` : ""
+      toast.success(`Booking request sent${weeksText}. Wait for the admin to approve it.`)
       navigate("/my-bookings");
     } catch (err) {
       setError(err?.response?.data?.message || "Unable to create booking.");
@@ -153,6 +156,21 @@ function BookClassroomPage() {
             onChange={handleChange}
             required
           />
+        </div>
+
+        <div>
+          <label htmlFor="repeatWeeks">Repeat:</label>
+          <select
+            id="repeatWeeks"
+            name="repeatWeeks"
+            value={form.repeatWeeks}
+            onChange={handleChange}
+          >
+            <option value="1">Does not repeat</option>
+            {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((weeks) => (
+              <option key={weeks} value={weeks}>Every week for {weeks} weeks</option>
+            ))}
+          </select>
         </div>
 
         <button type="submit" disabled={saving || classroom.status === "maintenance"}>

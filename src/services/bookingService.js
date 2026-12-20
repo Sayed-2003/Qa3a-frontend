@@ -29,6 +29,16 @@ async function rejectBooking(id, adminNote) {
   return response.data;
 }
 
+async function approveSeries(seriesId, adminNote) {
+  const response = await api.put(`/bookings/series/${seriesId}/approve`, { adminNote })
+  return response.data
+}
+
+async function cancelSeries(seriesId) {
+  const response = await api.put(`/bookings/series/${seriesId}/cancel`)
+  return response.data
+}
+
 async function cancelBooking(id) {
   const response = await api.put(`/bookings/${id}/cancel`);
   return response.data;
@@ -41,4 +51,6 @@ export {
   approveBooking,
   rejectBooking,
   cancelBooking,
+  approveSeries,
+  cancelSeries,
 };
