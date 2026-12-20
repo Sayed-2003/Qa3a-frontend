@@ -181,3 +181,22 @@ nav a{
   min-height: 86px;
   resize: vertical;
 }
+
+.dashboard-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.dashboard-card {
+  border: 1px solid #ccc;
+  padding: 10px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.dashboard-number {
+  font-size: 28px;
+  font-weight: bold;
+  margin: 4px 0;
+}
