@@ -195,6 +195,25 @@ nav a{
   min-width: 160px;
 }
 
+.analytics-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.analytics-card {
+  border: 1px solid #ccc;
+  padding: 10px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.analytics-number {
+  font-size: 28px;
+  font-weight: bold;
+  margin: 4px 0;
+}
+
 .dashboard-number {
   font-size: 28px;
   font-weight: bold;

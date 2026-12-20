@@ -23,6 +23,7 @@ import VideoCallsPage from "./pages/VideoCallsPage"
 import VideoRoomPage from "./pages/VideoRoomPage"
 import ClassChatPage from "./pages/ClassChatPage"
 import NotificationsPage from "./pages/NotificationsPage"
+import AnalyticsPage from "./pages/AnalyticsPage"
 import { getUserFromToken, logout } from "./services/authService"
 
 function App() {
@@ -118,6 +119,14 @@ function App() {
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
               <CheckInPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/analytics"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["admin"]}>
+              <AnalyticsPage />
             </ProtectedRoute>
           }
         />
