@@ -16,22 +16,23 @@ function BookingApprovalsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [savingId, setSavingId] = useState(null);
-
-  async function loadBookings() {
-    try {
-      setLoading(true);
-      setError("");
-      setBookings(await getAllBookings(status));
-    } catch (err) {
-      setError(err?.response?.data?.message || "Unable to load bookings.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [refreshCount, setRefreshCount] = useState(0)
 
   useEffect(() => {
-    loadBookings();
-  }, [status]);
+    async function loadBookings() {
+      try {
+        setLoading(true)
+        setError("")
+        setBookings(await getAllBookings(status))
+      } catch (err) {
+        setError(err?.response?.data?.message || "Unable to load bookings.")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadBookings()
+  }, [status, refreshCount])
 
   async function handleAction(booking, action) {
     const adminNote = window.prompt("Admin note:", "");
@@ -47,7 +48,7 @@ function BookingApprovalsPage() {
         await rejectBooking(booking._id, adminNote);
       }
 
-      await loadBookings();
+      setRefreshCount(refreshCount + 1)
     } catch (err) {
       setError(err?.response?.data?.message || "Unable to update booking.");
     } finally {
