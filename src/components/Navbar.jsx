@@ -44,7 +44,9 @@ function Navbar({ user, handleLogout, unreadCount }) {
       <div className='nav-links' onClick={closeMenu}>
         {user && <p className='nav-section'>Workspace</p>}
         <NavLink to='/' end><House size={18} />Home</NavLink>
-        <NavLink to='/classrooms'><School size={18} />Classrooms</NavLink>
+        {user?.role !== 'student' && (
+          <NavLink to='/classrooms'><School size={18} />Classrooms</NavLink>
+        )}
         {!user && <Link to='/#how-it-works'>How it works</Link>}
         {user
         ?
@@ -54,7 +56,7 @@ function Navbar({ user, handleLogout, unreadCount }) {
             <Bell size={18} />Notifications
             {unreadCount > 0 && <span className='nav-badge'>{unreadCount}</span>}
           </NavLink>
-          {['student', 'instructor'].includes(user.role) && (
+          {user.role === 'instructor' && (
             <NavLink to='/my-bookings'><CalendarCheck size={18} />My Bookings</NavLink>
           )}
           {['student', 'instructor'].includes(user.role) && (

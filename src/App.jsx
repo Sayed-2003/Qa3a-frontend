@@ -35,6 +35,7 @@ function App() {
   const [unreadCount, setUnreadCount] = useState(0)
   const navigate = useNavigate()
   const location = useLocation()
+  const isStudent = user?.role === "student"
 
   useEffect(() => {
     if (!user) return
@@ -72,7 +73,7 @@ function App() {
     <div className={user ? "app-shell app-shell--auth" : "app-shell"}>
       <Navbar unreadCount={unreadCount} user={user} handleLogout={handleLogout} />
       <Routes>
-        <Route path="/" element={<Homepage />} />
+        <Route path="/" element={<Homepage user={user} />} />
         <Route path="/sign-up" element={user ? <Navigate to="/dashboard" /> : <SignupPage />} />
         <Route path="/sign-in" element={user ? <Navigate to={location.state?.from || "/dashboard"} /> : <SignInPage setUser={setUser} />} />
         <Route
@@ -87,16 +88,16 @@ function App() {
           path="/notifications"
           element={
             <ProtectedRoute user={user}>
-              <NotificationsPage />
+              <NotificationsPage user={user} />
             </ProtectedRoute>
           }
         />
-        <Route path="/classrooms" element={<ClassroomsPage />} />
-        <Route path="/classrooms/:id" element={<ClassroomDetailsPage user={user} />} />
+        <Route path="/classrooms" element={isStudent ? <Navigate to="/dashboard" replace /> : <ClassroomsPage />} />
+        <Route path="/classrooms/:id" element={isStudent ? <Navigate to="/dashboard" replace /> : <ClassroomDetailsPage user={user} />} />
         <Route
           path="/classrooms/:id/book"
           element={
-            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
+            <ProtectedRoute user={user} allowedRoles={["instructor"]}>
               <BookClassroomPage />
             </ProtectedRoute>
           }
@@ -104,7 +105,7 @@ function App() {
         <Route
           path="/my-bookings"
           element={
-            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
+            <ProtectedRoute user={user} allowedRoles={["instructor"]}>
               <MyBookingsPage />
             </ProtectedRoute>
           }

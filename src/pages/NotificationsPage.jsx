@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
 import { fetchMyNotifications, markNotificationRead, markAllNotificationsRead } from '../services/notificationService'
 
-function NotificationsPage() {
+function NotificationsPage({ user }) {
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
@@ -64,7 +64,7 @@ function NotificationsPage() {
           {notifications.map((oneNotification) => (
             <li key={oneNotification._id} className={oneNotification.isRead ? '' : 'is-unread'}>
               <span>{new Date(oneNotification.createdAt).toLocaleString()}: </span>
-              {oneNotification.link ? (
+              {oneNotification.link && !(user.role === 'student' && oneNotification.link === '/my-bookings') ? (
                 <Link to={oneNotification.link} onClick={() => handleRead(oneNotification)}>{oneNotification.message}</Link>
               ) : (
                 <span>{oneNotification.message}</span>
