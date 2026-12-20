@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams } from "react-router";
 import { getClassroom } from "../services/classroomService";
 import { createBooking } from "../services/bookingService";
 import toast from "react-hot-toast"
+import { TIME_ZONE_LABEL, campusNow, campusToday, campusTimestamp } from "../utils/campusTime"
 
 function validateBooking({ date, startTime, endTime, purpose }) {
-  const start = Date.parse(`${date}T${startTime}:00Z`);
-  if (!Number.isFinite(start) || start <= Date.now()) {
-    return "Choose a future date and start time (UTC).";
+  const start = campusTimestamp(date, startTime)
+  if (!Number.isFinite(start) || start <= campusNow().getTime()) {
+    return `Choose a future date and start time (${TIME_ZONE_LABEL}).`
   }
   if (endTime <= startTime) return "End time must be after start time.";
   if (!purpose.trim()) return "Enter a booking purpose.";
@@ -82,7 +83,7 @@ function BookClassroomPage() {
     <main>
       <Link to={`/classrooms/${id}`}>Back to classroom</Link>
       <h1>Book {classroom.name}</h1>
-      <p>Booking hours: 08:00–22:00 UTC.</p>
+      <p>Booking hours: 08:00–22:00 ({TIME_ZONE_LABEL}).</p>
 
       {error && <p className="error">{error}</p>}
 
@@ -93,7 +94,7 @@ function BookClassroomPage() {
             type="date"
             id="date"
             name="date"
-            min={new Date().toISOString().slice(0, 10)}
+            min={campusToday()}
             value={form.date}
             onChange={handleChange}
             required

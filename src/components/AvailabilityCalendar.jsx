@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react";
 import { getAvailability } from "../services/classroomService";
-
-function todayString() {
-  // the backend works in UTC, so use the UTC date here too
-  return new Date().toISOString().slice(0, 10);
-}
+import { TIME_ZONE_LABEL, campusToday } from "../utils/campusTime"
 
 function AvailabilityCalendar({ classroomId }) {
-  const [date, setDate] = useState(todayString());
+  const [date, setDate] = useState(campusToday());
   const [availability, setAvailability] = useState(null);
   const [error, setError] = useState("");
 
@@ -59,8 +55,7 @@ function AvailabilityCalendar({ classroomId }) {
         <div>
           <p>
             Operating hours: {availability.operatingHours.startTime} -{" "}
-            {availability.operatingHours.endTime} (
-            {availability.operatingHours.timeZone})
+            {availability.operatingHours.endTime} ({TIME_ZONE_LABEL})
           </p>
 
           <h3>Free slots</h3>

@@ -4,9 +4,10 @@ import {
   getAllBookings,
   rejectBooking,
 } from "../services/bookingService";
+import { campusNow, campusTimestamp } from "../utils/campusTime"
 
 function hasEnded(booking) {
-  return Date.parse(`${booking.date.slice(0, 10)}T${booking.endTime}:00Z`) <= Date.now()
+  return campusTimestamp(booking.date, booking.endTime) <= campusNow().getTime()
 }
 
 function BookingApprovalsPage() {
