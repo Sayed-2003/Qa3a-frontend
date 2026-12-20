@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router"
+import { getUserFromToken } from "../services/authService"
 import { cancelBooking, getMyBookings } from "../services/bookingService";
 import { TIME_ZONE_LABEL, campusNow, campusTimestamp } from "../utils/campusTime"
 
@@ -8,6 +10,7 @@ function canCancel(booking) {
 }
 
 function MyBookingsPage() {
+  const isInstructor = getUserFromToken()?.role === "instructor"
   const [bookings, setBookings] = useState({ upcoming: [], past: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -62,6 +65,7 @@ function MyBookingsPage() {
             <th>Status</th>
             <th>Admin note</th>
             {upcoming && <th>Action</th>}
+            {isInstructor && <th>Class attendance</th>}
           </tr>
         </thead>
         <tbody>
@@ -84,6 +88,15 @@ function MyBookingsPage() {
                     >
                       {cancellingId === booking._id ? "Cancelling..." : "Cancel"}
                     </button>
+                  )}
+                </td>
+              )}
+              {isInstructor && (
+                <td>
+                  {booking.status === "approved" ? (
+                    <Link to={`/attendance/session/${booking._id}`}>View attendance</Link>
+                  ) : (
+                    "-"
                   )}
                 </td>
               )}
