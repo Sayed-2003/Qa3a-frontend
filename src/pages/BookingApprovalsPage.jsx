@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   approveBooking,
+  approveSeries,
   getAllBookings,
   rejectBooking,
 } from "../services/bookingService";
@@ -33,6 +34,22 @@ function BookingApprovalsPage() {
 
     loadBookings()
   }, [status, refreshCount])
+
+  async function handleApproveSeries(booking) {
+    const adminNote = window.prompt("Admin note for all weeks:", "")
+    if (adminNote === null) return
+
+    try {
+      setSavingId(booking._id)
+      setError("")
+      await approveSeries(booking.seriesId, adminNote)
+      setRefreshCount(refreshCount + 1)
+    } catch (err) {
+      setError(err?.response?.data?.message || "Unable to approve the weekly bookings.")
+    } finally {
+      setSavingId(null)
+    }
+  }
 
   async function handleAction(booking, action) {
     const adminNote = window.prompt("Admin note:", "");
@@ -96,7 +113,10 @@ function BookingApprovalsPage() {
               <tr key={booking._id}>
                 <td>{booking.user?.username || "-"}</td>
                 <td>{booking.classroom?.name || "-"}</td>
-                <td>{booking.date.slice(0, 10)}</td>
+                <td>
+                  {booking.date.slice(0, 10)}
+                  {booking.seriesId && " (weekly)"}
+                </td>
                 <td>{booking.startTime} - {booking.endTime}</td>
                 <td>{booking.purpose}</td>
                 <td>{booking.attendees}</td>
@@ -124,6 +144,15 @@ function BookingApprovalsPage() {
                       >
                         Approve
                       </button>
+                      {booking.seriesId && (
+                        <button
+                          type="button"
+                          disabled={savingId === booking._id}
+                          onClick={() => handleApproveSeries(booking)}
+                        >
+                          Approve all weeks
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={savingId === booking._id}

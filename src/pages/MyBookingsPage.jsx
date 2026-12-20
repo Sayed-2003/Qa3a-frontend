@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router"
 import { getUserFromToken } from "../services/authService"
-import { cancelBooking, getMyBookings } from "../services/bookingService";
+import { cancelBooking, cancelSeries, getMyBookings } from "../services/bookingService";
 import { TIME_ZONE_LABEL, campusNow, campusTimestamp } from "../utils/campusTime"
 
 function canCancel(booking) {
@@ -51,6 +51,21 @@ function MyBookingsPage() {
     }
   }
 
+  async function handleCancelSeries(booking) {
+    if (!window.confirm("Cancel every upcoming week of this weekly booking?")) return
+
+    try {
+      setCancellingId(booking._id)
+      setError("")
+      await cancelSeries(booking.seriesId)
+      setRefreshCount(refreshCount + 1)
+    } catch (err) {
+      setError(err?.response?.data?.message || "Unable to cancel the weekly bookings.")
+    } finally {
+      setCancellingId(null)
+    }
+  }
+
   function renderBookings(items, upcoming = false) {
     if (items.length === 0) return <p>No bookings found.</p>;
 
@@ -73,7 +88,10 @@ function MyBookingsPage() {
           {items.map((booking) => (
             <tr key={booking._id}>
               <td>{booking.classroom?.name || "-"}</td>
-              <td>{booking.date.slice(0, 10)}</td>
+              <td>
+                {booking.date.slice(0, 10)}
+                {booking.seriesId && " (weekly)"}
+              </td>
               <td>{booking.startTime} - {booking.endTime}</td>
               <td>{booking.purpose}</td>
               <td>{booking.attendees}</td>
@@ -88,6 +106,15 @@ function MyBookingsPage() {
                       onClick={() => handleCancel(booking)}
                     >
                       {cancellingId === booking._id ? "Cancelling..." : "Cancel"}
+                    </button>
+                  )}
+                  {canCancel(booking) && booking.seriesId && (
+                    <button
+                      type="button"
+                      disabled={cancellingId !== null}
+                      onClick={() => handleCancelSeries(booking)}
+                    >
+                      Cancel all weeks
                     </button>
                   )}
                 </td>
