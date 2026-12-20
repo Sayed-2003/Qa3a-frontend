@@ -52,6 +52,7 @@ function Navbar({ user, handleLogout }) {
             <Link to='/admin/bookings'>Booking Approvals</Link>
             <Link to='/admin/classrooms'>Manage Classrooms</Link>
             <Link to='/admin/users'>Manage Users</Link>
+            <Link to='/admin/analytics'>Analytics</Link>
           </>
         )}
       <button onClick={handleLogout}>Sign Out</button>

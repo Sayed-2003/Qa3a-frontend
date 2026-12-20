@@ -158,7 +158,8 @@ function AdminDashboard({ unreadCount }) {
         <Link to="/admin/bookings">Booking approvals</Link> | {' '}
         <Link to="/admin/classrooms">Manage classrooms</Link> | {' '}
         <Link to="/admin/users">Manage users</Link> | {' '}
-        <Link to="/attendance">Attendance</Link>
+        <Link to="/attendance">Attendance</Link> | {' '}
+        <Link to="/admin/analytics">Analytics</Link>
       </p>
     </>
   )
