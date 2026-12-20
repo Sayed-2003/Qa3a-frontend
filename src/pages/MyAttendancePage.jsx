@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import toast from "react-hot-toast"
 import { checkIn, getMyAttendance, getMyUpcomingBookings } from "../services/attendanceService"
+import { TIME_ZONE_LABEL, campusNowMinutes, campusToday } from "../utils/campusTime"
 
 function getErrorMessage(err, fallback) {
   return err?.response?.data?.message || fallback
@@ -9,10 +10,6 @@ function getErrorMessage(err, fallback) {
 
 function isClassSession(booking) {
   return ["instructor", "admin"].includes(booking?.user?.role)
-}
-
-function todayKey() {
-  return new Date().toISOString().slice(0, 10)
 }
 
 function formatDate(value) {
@@ -29,8 +26,7 @@ function minutesOf(time) {
 }
 
 function checkInState(booking) {
-  const now = new Date()
-  const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes()
+  const nowMinutes = campusNowMinutes()
   if (nowMinutes < minutesOf(booking.startTime) - 15) return "notOpen"
   if (nowMinutes > minutesOf(booking.endTime)) return "ended"
   return "open"
@@ -81,7 +77,7 @@ function MyAttendancePage({ user }) {
 
   const checkedInBookings = records.map((record) => record.booking?._id || record.booking)
   const todaysBookings = bookings.filter(
-    (booking) => booking.status === "approved" && formatDate(booking.date) === todayKey(),
+    (booking) => booking.status === "approved" && formatDate(booking.date) === campusToday(),
   )
 
   return (
@@ -115,7 +111,7 @@ function MyAttendancePage({ user }) {
                   {checkedInBookings.includes(booking._id) ? (
                     "Checked in"
                   ) : checkInState(booking) === "notOpen" ? (
-                    `Opens 15 minutes before ${booking.startTime} UTC`
+                    `Opens 15 minutes before ${booking.startTime} (${TIME_ZONE_LABEL})`
                   ) : checkInState(booking) === "ended" ? (
                     "Ended"
                   ) : (

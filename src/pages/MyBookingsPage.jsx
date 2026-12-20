@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { cancelBooking, getMyBookings } from "../services/bookingService";
+import { TIME_ZONE_LABEL, campusNow, campusTimestamp } from "../utils/campusTime"
 
 function canCancel(booking) {
-  const end = Date.parse(`${booking.date.slice(0, 10)}T${booking.endTime}:00Z`);
-  return ["pending", "approved"].includes(booking.status) && end > Date.now();
+  const end = campusTimestamp(booking.date, booking.endTime)
+  return ["pending", "approved"].includes(booking.status) && end > campusNow().getTime()
 }
 
 function MyBookingsPage() {
@@ -55,7 +56,7 @@ function MyBookingsPage() {
           <tr>
             <th>Classroom</th>
             <th>Date</th>
-            <th>Time (UTC)</th>
+            <th>Time ({TIME_ZONE_LABEL})</th>
             <th>Purpose</th>
             <th>Attendees</th>
             <th>Status</th>

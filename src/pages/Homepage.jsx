@@ -30,7 +30,7 @@ function Homepage({ user = getUserFromToken() }) {
         <h2>How It Works</h2>
         <ul>
           <li>Explore classrooms by building, capacity, and equipment.</li>
-          <li>Check daily availability between 08:00 and 22:00 UTC.</li>
+          <li>Check daily availability between 08:00 and 22:00 (Bahrain time).</li>
           <li>Submit a booking request and track approval status.</li>
         </ul>
       </section>
