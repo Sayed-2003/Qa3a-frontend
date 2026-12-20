@@ -11,7 +11,7 @@ function formatBooking(oneBooking) {
   return `${oneBooking.classroom?.name || 'Classroom'} on ${oneBooking.date.slice(0, 10)}, ${oneBooking.startTime} - ${oneBooking.endTime}`
 }
 
-function MemberDashboard({ user, unreadCount }) {
+function InstructorDashboard({ unreadCount }) {
   const [myBookings, setMyBookings] = useState(null)
   const [message, setMessage] = useState('')
 
@@ -67,9 +67,7 @@ function MemberDashboard({ user, unreadCount }) {
           {todaysBookings.map((oneBooking) => (
             <li key={oneBooking._id}>
               {formatBooking(oneBooking)}: {oneBooking.purpose}{' '}
-              {user.role === 'instructor' && (
-                <Link to={`/attendance/session/${oneBooking._id}`}>Class attendance</Link>
-              )}
+              <Link to={`/attendance/session/${oneBooking._id}`}>Class attendance</Link>
             </li>
           ))}
         </ul>
@@ -171,12 +169,28 @@ function Dashboard({ user, unreadCount }) {
           <h1>Welcome, {user.username}</h1>
           <p className="page-intro">{user.role} workspace &middot; {campusNow().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}</p>
         </div>
-        <Link to="/classrooms" className="btn btn-primary">Browse classrooms <ArrowRight size={17} /></Link>
+        {user.role === 'student' ? (
+          <Link to="/attendance/me" className="btn btn-primary">My attendance <ArrowRight size={17} /></Link>
+        ) : (
+          <Link to="/classrooms" className="btn btn-primary">Browse classrooms <ArrowRight size={17} /></Link>
+        )}
       </div>
       {user.role === 'admin' ? (
         <AdminDashboard unreadCount={unreadCount} />
+      ) : user.role === 'instructor' ? (
+        <InstructorDashboard unreadCount={unreadCount} />
       ) : (
-        <MemberDashboard user={user} unreadCount={unreadCount} />
+        <div className="dashboard-cards">
+          <Link className="dashboard-card" to="/notifications">
+            <span className="stat-icon"><Bell size={20} /></span>
+            <h3>Unread notifications</h3>
+            <p className="dashboard-number">{unreadCount}</p>
+          </Link>
+          <Link className="dashboard-card" to="/calls">
+            <span className="stat-icon"><ArrowRight size={20} /></span>
+            <h3>Video calls</h3>
+          </Link>
+        </div>
       )}
     </main>
   )
