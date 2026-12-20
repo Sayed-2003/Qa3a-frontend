@@ -4,7 +4,8 @@ import BookingSummary from "../components/BookingSummary"
 import { Clock3, Send } from "lucide-react"
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { getClassroom } from "../services/classroomService";
+import { getAvailability, getClassroom } from "../services/classroomService";
+import { commonSlots, timeOptions, weeklyDates } from "../utils/bookingSlots";
 import { createBooking } from "../services/bookingService";
 import { createNewWaitlistEntry } from "../services/waitlistService"
 import toast from "react-hot-toast"
@@ -26,7 +27,9 @@ function BookClassroomPage() {
   const [classroom, setClassroom] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [slotTaken, setSlotTaken] = useState(false)
+  const [slotTaken, setSlotTaken] = useState(null);
+  const [availability, setAvailability] = useState(null);
+  const [refresh, setRefresh] = useState(0);
   const [form, setForm] = useState({
     date: "",
     startTime: "",
@@ -44,9 +47,57 @@ function BookClassroomPage() {
     })
   }, [id])
 
+  const { date, repeatWeeks, startTime, endTime } = form;
+  const maintenance = classroom?.status === "maintenance";
+  const canCheck = date && date >= campusToday() && !maintenance;
+
+  useEffect(() => {
+    if (!canCheck) return;
+    let active = true;
+
+    async function loadSlots() {
+      try {
+        const dates = weeklyDates(date, Number(repeatWeeks));
+        const days = await Promise.all(dates.map((day) => getAvailability(id, day)));
+        const slots = commonSlots(days.map((day) => day.freeSlots));
+        if (active) setAvailability({ id, slots });
+      } catch {
+        if (active) setAvailability({ id, slots: [], failed: true });
+      }
+    }
+
+    loadSlots();
+    return () => { active = false; };
+  }, [id, date, repeatWeeks, refresh, canCheck]);
+
+  const result = canCheck && availability?.id === id ? availability : null;
+  const now = campusNow().getTime();
+  const slots = result?.slots || [];
+  const starts = slots.flatMap((slot) => timeOptions(slot).slice(0, -1))
+    .filter((time) => campusTimestamp(date, time) > now);
+  const selected = slots.find((slot) => slot.startTime <= startTime && startTime < slot.endTime);
+  const ends = selected && starts.includes(startTime)
+    ? timeOptions(selected).filter((time) => time > startTime)
+    : [];
+
+  function refreshSlots() {
+    setAvailability(null);
+    setRefresh((count) => count + 1);
+    setForm((current) => ({ ...current, startTime: "", endTime: "" }));
+  }
+
   function handleChange(event) {
-    setForm({ ...form, [event.target.name]: event.target.value });
-    setSlotTaken(false)
+    const { name, value } = event.target;
+    const next = { ...form, [name]: value };
+    if (name === "date" || name === "repeatWeeks") {
+      setAvailability(null);
+      next.startTime = "";
+      next.endTime = "";
+    }
+    if (name === "startTime") next.endTime = "";
+    setForm(next);
+    setSlotTaken(null);
+    setError("");
   }
 
   async function handleJoinWaitlist() {
@@ -57,8 +108,8 @@ function BookClassroomPage() {
       const createdEntry = await createNewWaitlistEntry({
         classroom: id,
         date: form.date,
-        startTime: form.startTime,
-        endTime: form.endTime,
+        startTime: slotTaken.startTime,
+        endTime: slotTaken.endTime,
         purpose: form.purpose.trim(),
         attendees: Number(form.attendees),
       })
@@ -73,6 +124,7 @@ function BookClassroomPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (saving || !ends.includes(endTime)) return;
     const message = validateBooking(form);
     if (message) {
       setError(message);
@@ -94,7 +146,12 @@ function BookClassroomPage() {
       navigate("/my-bookings");
     } catch (err) {
       setError(err?.response?.data?.message || "Unable to create booking.");
-      setSlotTaken(err?.response?.status === 409 && Boolean(err?.response?.data?.conflict) && form.repeatWeeks === "1")
+      if (err?.response?.status === 409) {
+        if (err.response.data?.conflict && repeatWeeks === "1") {
+          setSlotTaken({ startTime, endTime });
+        }
+        refreshSlots();
+      }
     } finally {
       setSaving(false);
     }
@@ -117,7 +174,7 @@ function BookClassroomPage() {
       {error && <p className="error">{error}</p>}
       {slotTaken && (
         <p>
-          This time is taken.{" "}
+          {slotTaken.startTime} – {slotTaken.endTime} is taken.{" "}
           <button type="button" disabled={saving} onClick={handleJoinWaitlist}>
             Join the waitlist
           </button>
@@ -132,6 +189,7 @@ function BookClassroomPage() {
               type="date"
               id="date"
               name="date"
+              disabled={saving || maintenance}
               min={campusToday()}
               value={form.date}
               onChange={handleChange}
@@ -141,30 +199,32 @@ function BookClassroomPage() {
 
           <div>
             <label htmlFor="startTime">Start time</label>
-            <input
-              type="time"
+            <select
               id="startTime"
               name="startTime"
-              min="08:00"
-              max="21:59"
-              value={form.startTime}
+              disabled={saving || !starts.length}
+              value={starts.includes(startTime) ? startTime : ""}
               onChange={handleChange}
               required
-            />
+            >
+              <option value="">Select start time</option>
+              {starts.map((time) => <option key={time}>{time}</option>)}
+            </select>
           </div>
 
           <div>
             <label htmlFor="endTime">End time</label>
-            <input
-              type="time"
+            <select
               id="endTime"
               name="endTime"
-              min="08:00"
-              max="22:00"
-              value={form.endTime}
+              disabled={saving || !ends.length}
+              value={ends.includes(endTime) ? endTime : ""}
               onChange={handleChange}
               required
-            />
+            >
+              <option value="">Select end time</option>
+              {ends.map((time) => <option key={time}>{time}</option>)}
+            </select>
           </div>
 
           <div>
@@ -174,6 +234,7 @@ function BookClassroomPage() {
               id="purpose"
               placeholder="e.g. Project workshop"
               name="purpose"
+              disabled={saving || maintenance}
               value={form.purpose}
               onChange={handleChange}
               required
@@ -187,6 +248,7 @@ function BookClassroomPage() {
               id="attendees"
               placeholder={`Up to ${classroom.capacity}`}
               name="attendees"
+              disabled={saving || maintenance}
               min="1"
               max={classroom.capacity}
               value={form.attendees}
@@ -200,6 +262,7 @@ function BookClassroomPage() {
             <select
               id="repeatWeeks"
               name="repeatWeeks"
+              disabled={saving || maintenance}
               value={form.repeatWeeks}
               onChange={handleChange}
             >
@@ -210,7 +273,20 @@ function BookClassroomPage() {
             </select>
           </div>
 
-          <button type="submit" disabled={saving || classroom.status === "maintenance"}>
+          {maintenance && <p>This classroom is under maintenance.</p>}
+          {canCheck && !result && <p role="status">Checking availability...</p>}
+          {result?.failed && (
+            <p role="alert">
+              Could not check availability.{" "}
+              <button type="button" onClick={refreshSlots}>Retry</button>
+            </p>
+          )}
+          {result && !result.failed && !starts.length && (
+            <p role="status">
+              {repeatWeeks === "1" ? "No available times on this date." : "No times available across all selected weeks."}
+            </p>
+          )}
+          <button type="submit" disabled={saving || maintenance || !ends.includes(endTime)}>
             <Send size={17} /> {saving ? "Submitting..." : "Submit booking"}
           </button>
         </form>
