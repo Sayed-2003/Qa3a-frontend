@@ -1,3 +1,5 @@
+import { loadPageData } from "../utils/requestControl"
+import Loading from "../components/Loading"
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router'
 import { createManualAttendance, fetchSessionAttendance, updateAttendance } from '../services/attendanceService'
@@ -11,16 +13,11 @@ function SessionAttendancePage() {
   const { bookingId } = useParams()
 
   useEffect(() => {
-    async function getSession() {
-      try {
-        const response = await fetchSessionAttendance(bookingId)
-        setSession(response)
-      } catch (err) {
-        setMessage(err.response?.data?.message || 'Could not load the attendance')
-      }
-    }
-
-    getSession()
+    return loadPageData(() => fetchSessionAttendance(bookingId), {
+      onData: setSession,
+      setError: setMessage,
+      fallback: "Could not load the attendance",
+    })
   }, [bookingId, refreshCount])
 
   function handleRefresh() {
@@ -62,7 +59,7 @@ function SessionAttendancePage() {
     return (
       <div>
         <h1>Class Attendance</h1>
-        {message ? <p>{message}</p> : <p>Loading...</p>}
+        {message ? <p>{message}</p> : <Loading />}
       </div>
     )
   }
@@ -86,7 +83,7 @@ function SessionAttendancePage() {
         </p>
       )}
 
-      <p>
+      <p className='session-counts'>
         Present: {session.counts.present} | Late: {session.counts.late} | Absent: {session.counts.absent} | Total: {session.total}
       </p>
 
@@ -95,7 +92,7 @@ function SessionAttendancePage() {
         <Link to={`/class-chat/${bookingId}`}>Open class chat</Link>
       </p>
 
-      <form onSubmit={handleSubmit}>
+      <form className='toolbar' onSubmit={handleSubmit}>
         <h3>Mark a student who did not scan</h3>
         <label htmlFor='student'>Username: </label>
         <input

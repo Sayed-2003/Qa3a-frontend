@@ -1,41 +1,57 @@
-import { Link } from "react-router";
-import { getUserFromToken } from "../services/authService";
+import { useEffect } from "react"
+import { Link, useLocation } from "react-router"
+import { ArrowRight, CalendarDays, CircleCheckBig, GraduationCap, ScanLine, Search } from "lucide-react"
+import { getUserFromToken } from "../services/authService"
 
-function Homepage({ user = getUserFromToken() }) {
+const steps = [
+  { Icon: Search, title: "Find a classroom", detail: "Filter rooms by building, capacity, and the equipment you need." },
+  { Icon: CalendarDays, title: "Choose a time", detail: "Check live availability from 08:00 to 22:00 daily, Bahrain time." },
+  { Icon: CircleCheckBig, title: "Request your booking", detail: "Submit your request and track its approval in My Bookings." },
+]
+
+export default function Homepage({ user = getUserFromToken() }) {
+  const location = useLocation()
+  useEffect(() => {
+    if (location.hash === "#how-it-works") document.getElementById("how-it-works").scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [location])
+
   return (
-    <main>
-      <section>
-        <h1>Qa3a — Classroom Booking System</h1>
-        <p>
-          Browse available classrooms, check real-time schedules, and reserve
-          rooms for lectures, workshops, and study sessions.
-        </p>
-
+    <main className="campus">
+      <section className="welcome">
         <div>
-          <Link to="/classrooms">Browse Classrooms</Link>{" "}
-          {user?.role === "admin" ? (
-            <Link to="/admin/bookings">Booking Approvals</Link>
-          ) : user ? (
-            <Link to="/my-bookings">My Bookings</Link>
-          ) : (
-            <>
-              <Link to="/sign-in">Sign In</Link>{" "}
-              <Link to="/sign-up">Sign Up</Link>
-            </>
-          )}
+          <div className="campus-label"><GraduationCap size={21} /> Campus room booking</div>
+          <h1>Find your room.<br /><em>Book your time.</em></h1>
+          <p>Explore classrooms, check live availability, and reserve a space for your next lecture, workshop, or study session.</p>
+          <div className="campus-actions">
+            <Link to="/classrooms" className="btn btn-primary">Browse Classrooms <ArrowRight size={19} /></Link>
+            {user?.role === "admin" ? (
+              <Link to="/admin/bookings" className="btn">Booking Approvals</Link>
+            ) : user ? (
+              <Link to="/my-bookings" className="btn">My Bookings</Link>
+            ) : (
+              <Link to="/sign-in" className="btn">Sign in</Link>
+            )}
+          </div>
+        </div>
+        <div className="campus-scene" aria-hidden="true">
+          <img src="/classroom.png" fetchPriority="high" alt="" />
+          <span><CalendarDays size={21} /> Live availability</span>
+          <span><ScanLine size={21} /> QR check-in</span>
         </div>
       </section>
-
-      <section>
-        <h2>How It Works</h2>
-        <ul>
-          <li>Explore classrooms by building, capacity, and equipment.</li>
-          <li>Check daily availability between 08:00 and 22:00 (Bahrain time).</li>
-          <li>Submit a booking request and track approval status.</li>
-        </ul>
+      <section id="how-it-works">
+        <h2>How it works</h2>
+        <ol>
+          {steps.map(({ Icon, title, detail }, index) => (
+            <li key={title}>
+              <div><Icon size={25} /><span>0{index + 1}</span></div>
+              <h3>{title}</h3>
+              <p>{detail}</p>
+            </li>
+          ))}
+        </ol>
       </section>
     </main>
-  );
+  )
 }
-
-export default Homepage;

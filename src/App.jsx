@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useNavigate, useLocation } from "react-router"
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute"
@@ -23,13 +23,31 @@ import VideoCallsPage from "./pages/VideoCallsPage"
 import VideoRoomPage from "./pages/VideoRoomPage"
 import ClassChatPage from "./pages/ClassChatPage"
 import NotificationsPage from "./pages/NotificationsPage"
-import AnalyticsPage from "./pages/AnalyticsPage"
+import Loading from "./components/Loading"
 import { getUserFromToken, logout } from "./services/authService"
+import { fetchMyNotifications } from "./services/notificationService"
+import { NOTIFICATION_REFRESH_MS, refreshWhenVisible } from "./utils/requestControl"
+
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"))
 
 function App() {
   const [user, setUser] = useState(getUserFromToken)
+  const [unreadCount, setUnreadCount] = useState(0)
   const navigate = useNavigate()
   const location = useLocation()
+
+  useEffect(() => {
+    if (!user) return
+    const notifications = refreshWhenVisible(fetchMyNotifications, {
+      interval: NOTIFICATION_REFRESH_MS,
+      onData: (data) => setUnreadCount(data.unreadCount),
+    })
+    window.addEventListener("notifications-changed", notifications.refresh)
+    return () => {
+      window.removeEventListener("notifications-changed", notifications.refresh)
+      notifications.stop()
+    }
+  }, [user])
 
   useEffect(() => {
     if (!user?.exp) return
@@ -37,6 +55,7 @@ function App() {
     const timer = setTimeout(() => {
       logout()
       setUser(null)
+      setUnreadCount(0)
       navigate("/sign-in")
     }, user.exp * 1000 - Date.now())
 
@@ -46,11 +65,12 @@ function App() {
   function handleLogout() {
     logout();
     setUser(null);
+    setUnreadCount(0);
   }
 
   return (
-    <div>
-      <Navbar user={user} handleLogout={handleLogout} />
+    <div className={user ? "app-shell app-shell--auth" : "app-shell"}>
+      <Navbar unreadCount={unreadCount} user={user} handleLogout={handleLogout} />
       <Routes>
         <Route path="/" element={<Homepage />} />
         <Route path="/sign-up" element={user ? <Navigate to="/dashboard" /> : <SignupPage />} />
@@ -59,7 +79,7 @@ function App() {
           path="/dashboard"
           element={
             <ProtectedRoute user={user}>
-              <Dashboard user={user} />
+              <Dashboard unreadCount={unreadCount} user={user} />
             </ProtectedRoute>
           }
         />
@@ -126,7 +146,7 @@ function App() {
           path="/admin/analytics"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <AnalyticsPage />
+              <Suspense fallback={<Loading />}><AnalyticsPage /></Suspense>
             </ProtectedRoute>
           }
         />

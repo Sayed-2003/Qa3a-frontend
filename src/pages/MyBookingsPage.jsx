@@ -1,3 +1,5 @@
+import { loadPageData } from "../utils/requestControl"
+import Loading from "../components/Loading"
 import { useEffect, useState } from "react";
 import { Link } from "react-router"
 import { getUserFromToken } from "../services/authService"
@@ -19,20 +21,23 @@ function MyBookingsPage() {
   const [refreshCount, setRefreshCount] = useState(0)
   const [waitlist, setWaitlist] = useState([])
 
-  useEffect(() => {
-    async function loadBookings() {
-      try {
-        setError("")
-        setBookings(await getMyBookings())
-        setWaitlist(await fetchMyWaitlist())
-      } catch (err) {
-        setError(err?.response?.data?.message || "Unable to load bookings.")
-      } finally {
-        setLoading(false)
-      }
-    }
+  const [waitlistError, setWaitlistError] = useState("")
 
-    loadBookings()
+  useEffect(() => {
+    return loadPageData(getMyBookings, {
+      onData: setBookings,
+      setError,
+      setLoading,
+      fallback: "Unable to load bookings.",
+    })
+  }, [refreshCount])
+
+  useEffect(() => {
+    return loadPageData(fetchMyWaitlist, {
+      onData: setWaitlist,
+      setError: setWaitlistError,
+      fallback: "Unable to load the waitlist.",
+    })
   }, [refreshCount])
 
   async function handleCancel(booking) {
@@ -85,7 +90,7 @@ function MyBookingsPage() {
   }
 
   function renderBookings(items, upcoming = false) {
-    if (items.length === 0) return <p>No bookings found.</p>;
+    if (items.length === 0) return <div className="empty-state">{upcoming ? "No upcoming bookings." : "No past bookings."}</div>;
 
     return (
       <table>
@@ -108,18 +113,19 @@ function MyBookingsPage() {
               <td>{booking.classroom?.name || "-"}</td>
               <td>
                 {booking.date.slice(0, 10)}
-                {booking.seriesId && " (weekly)"}
+                {booking.seriesId && <span className="badge badge--weekly">weekly</span>}
               </td>
               <td>{booking.startTime} - {booking.endTime}</td>
               <td>{booking.purpose}</td>
               <td>{booking.attendees}</td>
-              <td>{booking.status}</td>
+              <td><span className={`badge badge--${booking.status}`}>{booking.status}</span></td>
               <td>{booking.adminNote || "-"}</td>
               {upcoming && (
                 <td>
                   {canCancel(booking) && (
                     <button
                       type="button"
+                      className="btn-danger"
                       disabled={cancellingId !== null}
                       onClick={() => handleCancel(booking)}
                     >
@@ -155,10 +161,13 @@ function MyBookingsPage() {
 
   return (
     <main>
-      <h1>My Bookings</h1>
-      {error && <p className="error">{error}</p>}
+      <header className="workspace-heading">
+        <h1>My Bookings</h1>
+        <Link to="/classrooms" className="btn btn-primary">Book a classroom</Link>
+      </header>
+      {(error || waitlistError) && <p className="error">{error || waitlistError}</p>}
       {loading ? (
-        <p>Loading...</p>
+        <Loading />
       ) : (
         <>
           <h2>Upcoming bookings</h2>
@@ -187,6 +196,7 @@ function MyBookingsPage() {
                       <td>
                         <button
                           type="button"
+                          className="btn-danger"
                           disabled={cancellingId !== null}
                           onClick={() => handleLeaveWaitlist(oneEntry)}
                         >

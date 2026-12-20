@@ -1,3 +1,4 @@
+import Loading from "../components/Loading"
 import { useState, useEffect } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts'
 import { fetchAnalyticsSummary } from '../services/analyticsService'
@@ -41,7 +42,7 @@ function AnalyticsPage() {
     return (
       <div>
         <h1>Analytics</h1>
-        {message ? <p>{message}</p> : <p>Loading...</p>}
+        {message ? <p>{message}</p> : <Loading />}
       </div>
     )
   }
@@ -52,7 +53,7 @@ function AnalyticsPage() {
     <div className="analytics">
       <h1>Analytics</h1>
 
-      <form onSubmit={handleSubmit}>
+      <form className="toolbar" onSubmit={handleSubmit}>
         <label htmlFor="from">From: </label>
         <input type="date" name="from" id="from" onChange={handleChange} value={formData.from} />
         <label htmlFor="to"> To: </label>

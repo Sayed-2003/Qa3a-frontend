@@ -30,7 +30,7 @@ function CheckInPage() {
 
   if (!classroom || !code) {
     return (
-      <div>
+      <div className='center-card'>
         <h1>Check In</h1>
         <p>Scan the QR code on the classroom door to check in.</p>
       </div>
@@ -38,7 +38,7 @@ function CheckInPage() {
   }
 
   return (
-    <div>
+    <div className='center-card'>
       <h1>Check In</h1>
 
       {attendance ? (

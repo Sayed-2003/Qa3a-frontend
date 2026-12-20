@@ -1,3 +1,7 @@
+import RoomCover from "../components/RoomCover"
+import { loadPageData } from "../utils/requestControl"
+import Loading from "../components/Loading"
+import { CalendarPlus, MapPin, Users } from "lucide-react"
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import AvailabilityCalendar from "../components/AvailabilityCalendar";
@@ -11,20 +15,16 @@ function ClassroomDetailsPage({ user }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    async function loadClassroom() {
-      try {
-        setClassroom(await getClassroom(id));
-      } catch (err) {
-        setError(err?.response?.data?.message || "Unable to load this classroom.");
-      }
-    }
-
-    loadClassroom();
-  }, [id]);
+    return loadPageData(() => getClassroom(id), {
+      onData: setClassroom,
+      setError,
+      fallback: "Unable to load this classroom.",
+    })
+  }, [id])
 
   function handleBook() {
     if (!user) {
-      navigate("/sign-in");
+      navigate("/sign-in", { state: { from: `/classrooms/${id}` } });
       return;
     }
     navigate(`/classrooms/${id}/book`);
@@ -42,7 +42,7 @@ function ClassroomDetailsPage({ user }) {
   if (!classroom) {
     return (
       <main>
-        <p>Loading...</p>
+        <Loading />
       </main>
     );
   }
@@ -50,33 +50,31 @@ function ClassroomDetailsPage({ user }) {
   const underMaintenance = classroom.status === "maintenance";
 
   return (
-    <main>
+    <main className="classroom-details">
       <Link to="/classrooms">Back to classrooms</Link>
       <h1>{classroom.name}</h1>
 
-      {classroom.image && (
-        <img src={classroom.image} alt={`${classroom.name} classroom`} />
-      )}
+      <RoomCover room={classroom} detail />
 
       <p>
-        Location: {classroom.building}
+        <MapPin size={17} /> {classroom.building}
         {classroom.floor !== undefined && `, floor ${classroom.floor}`}
       </p>
-      <p>Capacity: {classroom.capacity}</p>
-      <p>Status: {classroom.status}</p>
-      {classroom.description && <p>{classroom.description}</p>}
+      <p><Users size={17} /> {classroom.capacity} seats</p>
+      <p>Status: <span className={`badge badge--${classroom.status}`}>{classroom.status}</span></p>
+      {classroom.description && <p className="classroom-description">{classroom.description}</p>}
 
       <h2>Equipment</h2>
-      <ul>
+      <ul className="equipment-list">
         {EQUIPMENT.map(({ key, label }) => (
-          <li key={key}>
+          <li key={key} className={classroom.equipment?.[key] ? "is-yes" : "is-no"}>
             {label}: {classroom.equipment?.[key] ? "Yes" : "No"}
           </li>
         ))}
       </ul>
 
       <button onClick={handleBook} disabled={underMaintenance}>
-        Book this classroom
+        <CalendarPlus size={18} /> {user ? "Book this classroom" : "Sign in to book"}
       </button>
       {underMaintenance && <p>This classroom is under maintenance and cannot be booked.</p>}
 

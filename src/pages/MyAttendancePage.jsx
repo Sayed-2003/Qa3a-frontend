@@ -1,3 +1,5 @@
+import { loadPageData } from "../utils/requestControl"
+import Loading from "../components/Loading"
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import toast from "react-hot-toast"
@@ -41,19 +43,15 @@ function MyAttendancePage({ user }) {
   const [checkingId, setCheckingId] = useState(null)
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [upcoming, history] = await Promise.all([getMyUpcomingBookings(), getMyAttendance()])
+    return loadPageData(() => Promise.all([getMyUpcomingBookings(), getMyAttendance()]), {
+      onData: ([upcoming, history]) => {
         setBookings(upcoming)
         setRecords(history)
-      } catch (err) {
-        setError(getErrorMessage(err, "Unable to load your attendance."))
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadData()
+      },
+      setError,
+      setLoading,
+      fallback: "Unable to load your attendance.",
+    })
   }, [])
 
   async function handleCheckIn(booking) {
@@ -86,7 +84,7 @@ function MyAttendancePage({ user }) {
 
       {error && <p className="error">{error}</p>}
       {message && <p>{message}</p>}
-      {loading && <p>Loading...</p>}
+      {loading && <Loading />}
 
       <h2>Today's bookings</h2>
       {!loading && todaysBookings.length === 0 && <p>No approved bookings for today.</p>}
@@ -109,7 +107,7 @@ function MyAttendancePage({ user }) {
                 <td>{booking.purpose}</td>
                 <td>
                   {checkedInBookings.includes(booking._id) ? (
-                    "Checked in"
+                    <span className="badge badge--present">Checked in</span>
                   ) : checkInState(booking) === "notOpen" ? (
                     `Opens 15 minutes before ${booking.startTime} (${TIME_ZONE_LABEL})`
                   ) : checkInState(booking) === "ended" ? (
@@ -156,7 +154,7 @@ function MyAttendancePage({ user }) {
                 <td>{formatDate(record.date)}</td>
                 <td>{record.classroom?.name || "-"}</td>
                 <td>{record.booking ? `${record.booking.startTime} - ${record.booking.endTime}` : "-"}</td>
-                <td>{record.status}</td>
+                <td><span className={`badge badge--${record.status}`}>{record.status}</span></td>
                 <td>{formatTime(record.checkInTime)}</td>
                 <td>{record.notes || "-"}</td>
                 <td>
