@@ -8,7 +8,7 @@
   max-width: var(--content-width);
   margin: 0 auto;
   padding: clamp(24px, 3vw, 44px) clamp(16px, 3vw, 40px) 72px;
-  animation: rise 0.5s var(--ease) both;
+  animation: rise .42s var(--ease) backwards;
 }
 
 .app-shell--auth {
@@ -29,30 +29,32 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   color: var(--text);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.2rem;
-  letter-spacing: -0.03em;
+  white-space: nowrap;
 }
 
 .brand:hover {
-  color: var(--text);
+  color: var(--primary);
   text-decoration: none;
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: var(--gradient-accent);
-  transition: transform 0.3s var(--ease);
-  color: #fff;
-  font-size: 1.05rem;
-  box-shadow: var(--shadow-primary);
+  flex: none;
+  width: 40px;
+  height: 40px;
+  transition: transform .3s var(--ease);
+}
+
+.brand-name {
+  font: 600 1.625rem/1.6 "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  letter-spacing: normal;
+}
+
+@media (max-width: 480px) {
+  .brand { gap: 8px; }
+  .brand-name { font-size: 1.4375rem; }
+  .brand-mark { width: 34px; height: 34px; }
 }
 
 .nav-head {
@@ -229,9 +231,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 14px clamp(16px, 4vw, 48px);
-  background: var(--glass);
-  backdrop-filter: blur(18px) saturate(1.4);
+  padding: 18px max(5vw, (100vw - 1200px) / 2);
+  background: rgb(255 255 255 / 94%);
+  backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -347,11 +349,6 @@
   transform: rotate(6deg);
 }
 
-.brand-name::after {
-  content: ".";
-  color: var(--mint-500);
-}
-
 .sidebar {
   background: var(--ink-900);
   border-right: 0;
@@ -373,13 +370,13 @@
 .sidebar::before {
   top: -96px;
   left: -96px;
-  background: rgb(90 69 239 / 25%);
+  background: rgb(38 98 251 / 25%);
 }
 
 .sidebar::after {
   right: -128px;
   bottom: 0;
-  background: rgb(34 195 166 / 10%);
+  background: rgb(63 163 255 / 10%);
 }
 
 .sidebar > * {
@@ -393,7 +390,7 @@
 }
 
 .sidebar .nav-section {
-  color: #64748b;
+  color: #99afda;
   font-size: 0.6875rem;
   letter-spacing: 0.14em;
 }
@@ -427,7 +424,7 @@
 }
 
 .sidebar .nav-badge {
-  background: var(--mint-500);
+  background: var(--sky-500);
 }
 
 .sidebar .nav-links a.active .nav-badge {
@@ -442,7 +439,7 @@
 }
 
 .sidebar .nav-avatar {
-  background: linear-gradient(135deg, var(--brand-400), var(--mint-500));
+  background: linear-gradient(135deg, var(--brand-400), var(--sky-500));
 }
 
 .sidebar .nav-user-text strong {
@@ -476,54 +473,7 @@
   box-shadow: none;
 }
 
-.topbar {
-  background: rgb(11 16 32 / 78%);
-  border-bottom: 1px solid rgb(255 255 255 / 8%);
-}
 
-.topbar .brand,
-.topbar .brand:hover {
-  color: #fff;
-}
-
-.topbar .nav-links a {
-  color: #cbd5e1;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.topbar .nav-links a:hover {
-  background: rgb(255 255 255 / 8%);
-  color: #fff;
-}
-
-.topbar .nav-links a.active {
-  background: rgb(255 255 255 / 10%);
-  color: #fff;
-}
-
-.topbar .nav-links a.nav-cta {
-  background: var(--primary);
-  color: #fff;
-}
-
-.topbar .nav-links a.nav-cta:hover {
-  background: var(--primary-hover);
-  filter: none;
-}
-
-.topbar .nav-links a.nav-cta-ghost.active,
-.topbar .nav-links a.nav-cta.active {
-  background: rgb(255 255 255 / 12%);
-  color: #fff;
-}
-
-.app-shell .topbar .nav-toggle {
-  background: rgb(255 255 255 / 6%);
-  border-color: rgb(255 255 255 / 12%);
-  color: #fff;
-  box-shadow: none;
-}
 
 @media (min-width: 961px) {
   .app-shell--auth {
@@ -537,9 +487,34 @@
   }
 }
 
-.app-shell .sidebar .nav-toggle:hover:not(:disabled),
-.app-shell .topbar .nav-toggle:hover:not(:disabled) {
+.app-shell .sidebar .nav-toggle:hover:not(:disabled) {
   background: rgb(255 255 255 / 12%);
   border-color: rgb(255 255 255 / 18%);
   color: #fff;
 }
+
+@media (min-width: 961px) {
+  .topbar .nav-links {
+    flex: 1;
+    gap: 12px;
+    margin-left: 5vw;
+  }
+
+  .topbar .nav-cta-ghost { margin-left: auto; }
+  .topbar .nav-links a.active {
+    background: transparent;
+    box-shadow: inset 0 -2px var(--primary);
+    border-radius: 0;
+  }
+}
+
+.topbar .nav-links a.nav-cta {
+  border-radius: 11px;
+  padding: 10px 24px;
+}
+
+.sidebar .nav-links a:hover svg,
+.sidebar .nav-links a.active svg { transform: scale(1.1); }
+
+.sidebar .nav-links a svg { transition: transform .25s var(--ease); }
+.is-open .nav-links { animation: rise .28s var(--ease); }

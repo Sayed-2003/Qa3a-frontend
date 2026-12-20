@@ -111,11 +111,9 @@
 }
 
 .app-shell label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 550;
+  color: var(--text-2);
 }
 
 .app-shell input:not([type="checkbox"]):not([type="radio"]),
@@ -213,7 +211,7 @@
 
 .app-shell form:has(> div > label) {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 18px 20px;
   padding: clamp(20px, 2.5vw, 28px);
   margin-bottom: 24px;

@@ -1,3 +1,4 @@
+import Loading from "../components/Loading"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 import { getAllUsers, updateUserRole, updateUserStatus } from "../services/userService"
@@ -104,7 +105,7 @@ function ManageUsersPage({ user }) {
 
       {error && <p className="error">{error}</p>}
 
-      {loading && <p>Loading...</p>}
+      {loading && <Loading />}
       {!loading && visibleUsers.length === 0 && <p>No users found.</p>}
       {visibleUsers.length > 0 && (
         <table>

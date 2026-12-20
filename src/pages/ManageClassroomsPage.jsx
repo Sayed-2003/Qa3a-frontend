@@ -1,3 +1,4 @@
+import Loading from "../components/Loading"
 import { useEffect, useState } from "react";
 import { Link } from "react-router"
 import toast from "react-hot-toast";
@@ -245,7 +246,7 @@ function ManageClassroomsPage() {
       {error && <p className="error">{error}</p>}
 
       <h2>All classrooms</h2>
-      {loading && <p>Loading...</p>}
+      {loading && <Loading />}
       {!loading && classrooms.length === 0 && <p>No classrooms yet.</p>}
       {classrooms.length > 0 && (
         <table>

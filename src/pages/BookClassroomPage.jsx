@@ -1,3 +1,7 @@
+import { loadPageData } from "../utils/requestControl"
+import Loading from "../components/Loading"
+import BookingSummary from "../components/BookingSummary"
+import { Clock3, Send } from "lucide-react"
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getClassroom } from "../services/classroomService";
@@ -33,16 +37,12 @@ function BookClassroomPage() {
   });
 
   useEffect(() => {
-    async function loadClassroom() {
-      try {
-        setClassroom(await getClassroom(id));
-      } catch (err) {
-        setError(err?.response?.data?.message || "Unable to load classroom.");
-      }
-    }
-
-    loadClassroom();
-  }, [id]);
+    return loadPageData(() => getClassroom(id), {
+      onData: setClassroom,
+      setError,
+      fallback: "Unable to load classroom.",
+    })
+  }, [id])
 
   function handleChange(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
@@ -103,7 +103,7 @@ function BookClassroomPage() {
   if (!classroom) {
     return (
       <main>
-        {error ? <p className="error">{error}</p> : <p>Loading...</p>}
+        {error ? <p className="error">{error}</p> : <Loading />}
       </main>
     );
   }
@@ -112,7 +112,7 @@ function BookClassroomPage() {
     <main className="booking-page">
       <Link to={`/classrooms/${id}`}>Back to classroom</Link>
       <h1>Book {classroom.name}</h1>
-      <p>Booking hours: 08:00–22:00 ({TIME_ZONE_LABEL}).</p>
+      <p><Clock3 size={17} /> Booking hours: 08:00–22:00 ({TIME_ZONE_LABEL}).</p>
 
       {error && <p className="error">{error}</p>}
       {slotTaken && (
@@ -124,93 +124,98 @@ function BookClassroomPage() {
         </p>
       )}
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="date">Date:</label>
-          <input
-            type="date"
-            id="date"
-            name="date"
-            min={campusToday()}
-            value={form.date}
-            onChange={handleChange}
-            required
-          />
-        </div>
+      <div className="booking-layout">
+        <form onSubmit={handleSubmit}>
+          <div>
+            <label htmlFor="date">Date</label>
+            <input
+              type="date"
+              id="date"
+              name="date"
+              min={campusToday()}
+              value={form.date}
+              onChange={handleChange}
+              required
+            />
+          </div>
 
-        <div>
-          <label htmlFor="startTime">Start time:</label>
-          <input
-            type="time"
-            id="startTime"
-            name="startTime"
-            min="08:00"
-            max="21:59"
-            value={form.startTime}
-            onChange={handleChange}
-            required
-          />
-        </div>
+          <div>
+            <label htmlFor="startTime">Start time</label>
+            <input
+              type="time"
+              id="startTime"
+              name="startTime"
+              min="08:00"
+              max="21:59"
+              value={form.startTime}
+              onChange={handleChange}
+              required
+            />
+          </div>
 
-        <div>
-          <label htmlFor="endTime">End time:</label>
-          <input
-            type="time"
-            id="endTime"
-            name="endTime"
-            min="08:00"
-            max="22:00"
-            value={form.endTime}
-            onChange={handleChange}
-            required
-          />
-        </div>
+          <div>
+            <label htmlFor="endTime">End time</label>
+            <input
+              type="time"
+              id="endTime"
+              name="endTime"
+              min="08:00"
+              max="22:00"
+              value={form.endTime}
+              onChange={handleChange}
+              required
+            />
+          </div>
 
-        <div>
-          <label htmlFor="purpose">Purpose:</label>
-          <input
-            type="text"
-            id="purpose"
-            name="purpose"
-            value={form.purpose}
-            onChange={handleChange}
-            required
-          />
-        </div>
+          <div>
+            <label htmlFor="purpose">Purpose</label>
+            <input
+              type="text"
+              id="purpose"
+              placeholder="e.g. Project workshop"
+              name="purpose"
+              value={form.purpose}
+              onChange={handleChange}
+              required
+            />
+          </div>
 
-        <div>
-          <label htmlFor="attendees">Attendees:</label>
-          <input
-            type="number"
-            id="attendees"
-            name="attendees"
-            min="1"
-            max={classroom.capacity}
-            value={form.attendees}
-            onChange={handleChange}
-            required
-          />
-        </div>
+          <div>
+            <label htmlFor="attendees">Attendees</label>
+            <input
+              type="number"
+              id="attendees"
+              placeholder={`Up to ${classroom.capacity}`}
+              name="attendees"
+              min="1"
+              max={classroom.capacity}
+              value={form.attendees}
+              onChange={handleChange}
+              required
+            />
+          </div>
 
-        <div>
-          <label htmlFor="repeatWeeks">Repeat:</label>
-          <select
-            id="repeatWeeks"
-            name="repeatWeeks"
-            value={form.repeatWeeks}
-            onChange={handleChange}
-          >
-            <option value="1">Does not repeat</option>
-            {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((weeks) => (
-              <option key={weeks} value={weeks}>Every week for {weeks} weeks</option>
-            ))}
-          </select>
-        </div>
+          <div>
+            <label htmlFor="repeatWeeks">Repeat</label>
+            <select
+              id="repeatWeeks"
+              name="repeatWeeks"
+              value={form.repeatWeeks}
+              onChange={handleChange}
+            >
+              <option value="1">Does not repeat</option>
+              {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((weeks) => (
+                <option key={weeks} value={weeks}>Every week for {weeks} weeks</option>
+              ))}
+            </select>
+          </div>
 
-        <button type="submit" disabled={saving || classroom.status === "maintenance"}>
-          {saving ? "Submitting..." : "Submit booking"}
-        </button>
-      </form>
+          <button type="submit" disabled={saving || classroom.status === "maintenance"}>
+            <Send size={17} /> {saving ? "Submitting..." : "Submit booking"}
+          </button>
+        </form>
+        <BookingSummary room={classroom} form={form} />
+      </div>
     </main>
   );
 }

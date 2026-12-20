@@ -1,0 +1,143 @@
+.workspace-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.workspace-heading h1 { margin: 0; }
+
+.booking-page { container-type: inline-size; }
+.booking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.app-shell .booking-layout form:has(> div > label) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 16px;
+}
+
+.booking-layout form > :is(div:first-child, div:nth-child(4), button) {
+  grid-column: 1 / -1;
+}
+
+.booking-layout form > div,
+.booking-layout input,
+.booking-layout select { min-width: 0; }
+
+.app-shell .booking-layout form > button[type="submit"] {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+}
+
+.booking-summary {
+  overflow-wrap: anywhere;
+  background: linear-gradient(150deg, #e9f2ff, #fff 58%);
+  padding: clamp(20px, 2.5vw, 28px);
+  animation: rise .55s var(--ease) .1s backwards;
+}
+
+.booking-summary h2 { margin: 0 0 22px; }
+.booking-summary strong { display: block; margin-bottom: 14px; }
+.booking-summary p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: .89rem;
+  margin: 0 0 14px;
+}
+
+.booking-summary p span { animation: rise .3s var(--ease); }
+.booking-summary svg { color: var(--primary); width: 18px; height: 18px; flex: none; }
+.booking-summary small {
+  display: block;
+  color: var(--muted);
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.capacity-meter {
+  height: 6px;
+  margin: -4px 0 18px;
+  background: var(--primary-ring);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.capacity-meter div {
+  height: 100%;
+  transition: width .45s var(--ease);
+  background: var(--gradient);
+}
+
+@container (max-width: 760px) {
+  .booking-layout { grid-template-columns: 1fr; gap: 0; }
+}
+
+@container (max-width: 420px) {
+  .app-shell .booking-layout form:has(> div > label) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.dashboard > h2 + p:not(.quick-links), .empty-state {
+  border-radius: var(--radius-lg);
+  background: white;
+  border: 1px solid var(--border);
+  padding: 21px;
+  color: var(--muted);
+}
+
+.empty-state, .loading-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 108px;
+  text-align: center;
+}
+
+.empty-state svg, .loading-state { color: var(--primary); }
+
+.loading-state span {
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  border-radius: 50%;
+  animation: bounce .85s ease-in-out infinite alternate;
+}
+
+.loading-state span:nth-child(2) { animation-delay: .14s; }
+.loading-state span:nth-child(3) { animation-delay: .28s; }
+
+@keyframes bounce {
+  0%, 20% { transform: translateY(0); opacity: .35; }
+  80%, 100% { transform: translateY(-9px); opacity: 1; }
+}
+
+.app-shell :is(.btn, button) .lucide-arrow-right,
+.classroom-card .lucide-arrow-up-right { transition: transform .25s var(--ease); }
+.app-shell :is(.btn, button):hover .lucide-arrow-right { transform: translateX(4px); }
+.classroom-card:hover .lucide-arrow-up-right { transform: translate(2px, -2px); }
+.app-shell :is(.btn, button):active:not(:disabled) { transform: scale(.98); }
+
+.app-shell :is(.availability > div, .equipment-list, .empty-state, .list-cards > li, .notification-list > li, table) {
+  animation: rise .38s var(--ease) backwards;
+}
+
+:is(.classroom-grid, .notification-list, .list-cards) > li:nth-child(2) { animation-delay: .045s; }
+:is(.classroom-grid, .notification-list, .list-cards) > li:nth-child(3) { animation-delay: .09s; }
+:is(.classroom-grid, .notification-list, .list-cards) > li:nth-child(n + 4) { animation-delay: .135s; }
+
+@media (max-width: 600px) {
+  .app-shell :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]) { font-size: 1rem; }
+  .app-shell .availability > input[type="date"] { min-width: 0; max-width: 100%; }
+  .app-shell .booking-page > p { flex-wrap: wrap; }
+  .app-shell .toolbar > :is(input, select) { max-width: 100%; }
+  .app-shell .sidebar.is-open .nav-links { max-height: 57svh; }
+}

@@ -1,36 +1,56 @@
-import { Link } from 'react-router'
-import { CalendarCheck, QrCode, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import Brand from './Brand'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
-const POINTS = [
-  { icon: CalendarCheck, text: 'Real-time availability for every classroom' },
-  { icon: ShieldCheck, text: 'Clear approval status for each request' },
-  { icon: QrCode, text: 'Check in to class with a single scan' },
+const slides = [
+  {
+    image: '/classroom.png',
+    title: 'Find your classroom',
+    detail: 'Explore campus spaces by building, seating capacity, and equipment.',
+  },
+  {
+    image: '/calendar.png',
+    title: 'Plan your schedule',
+    detail: 'Check live availability, request a time, and track your booking in one place.',
+  },
+  {
+    image: '/check-in.png',
+    title: 'Check in with a scan',
+    detail: 'Scan the classroom QR code when you arrive and keep track of your attendance.',
+  },
 ]
 
-function AuthAside() {
+export default function AuthAside() {
+  const [index, setIndex] = useState(0)
+  const current = slides[index]
+
   return (
-    <aside className='auth-aside' aria-hidden='true'>
-      <Link to='/' className='brand' tabIndex={-1}>
-        <span className='brand-mark'>Q</span>
-        <span className='brand-name'>Qa3a</span>
-      </Link>
-
-      <div className='auth-aside-body'>
-        <h2>Your campus, <span>organised.</span></h2>
-        <p>Find a room, book it in minutes and keep attendance in one tidy place.</p>
-        <ul>
-          {POINTS.map((onePoint) => (
-            <li key={onePoint.text}>
-              <span><onePoint.icon size={20} /></span>
-              {onePoint.text}
-            </li>
-          ))}
-        </ul>
+    <aside className="auth-aside" aria-label="How classroom booking works">
+      <Brand />
+      <div className="auth-scene" aria-hidden="true">
+        <div className="orbit" />
+        <div className="auth-object" key={current.image}>
+          <img src={current.image} alt="" />
+        </div>
       </div>
-
-      <small>Qa3a Classroom Booking System</small>
+      <div className="tour-caption" aria-live="polite" aria-atomic="true">
+        <div key={index}>
+          <h2>{current.title}</h2>
+          <p>{current.detail}</p>
+        </div>
+      </div>
+      <div className="tour-controls">
+        <button type="button" aria-label="Previous tip" onClick={() => setIndex((index + slides.length - 1) % slides.length)}>
+          <ChevronLeft size={19} />
+        </button>
+        {slides.map(({ title }, i) => (
+          <button key={title} type="button" className="tour-dot" aria-label={title}
+            aria-current={i === index} onClick={() => setIndex(i)} />
+        ))}
+        <button type="button" aria-label="Next tip" onClick={() => setIndex((index + 1) % slides.length)}>
+          <ChevronRight size={19} />
+        </button>
+      </div>
     </aside>
   )
 }
-
-export default AuthAside

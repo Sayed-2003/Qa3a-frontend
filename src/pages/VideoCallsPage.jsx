@@ -1,41 +1,47 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { fetchActiveCalls, createNewCall } from '../services/callService'
 import { getClassrooms } from '../services/classroomService'
+import { CALL_REFRESH_MS, loadPageData, refreshWhenVisible } from '../utils/requestControl'
 
 function VideoCallsPage({ user }) {
   const [calls, setCalls] = useState([])
   const [classrooms, setClassrooms] = useState([])
   const [formData, setFormData] = useState({ title: '', classroom: '' })
   const [error, setError] = useState('')
+  const [callError, setCallError] = useState('')
+  const [roomError, setRoomError] = useState('')
+  const [refreshing, setRefreshing] = useState(false)
+  const poll = useRef(null)
   const navigate = useNavigate()
 
   useEffect(() => {
-    async function getAllCalls() {
-      try {
-        const response = await fetchActiveCalls()
-        setCalls(response)
-      } catch {
-        setError('Could not load the calls')
-      }
-    }
-
-    getAllCalls()
-    const interval = setInterval(getAllCalls, 5000)
-    return () => clearInterval(interval)
+    const calls = refreshWhenVisible(() => {
+      setRefreshing(true)
+      return fetchActiveCalls()
+    }, {
+      interval: CALL_REFRESH_MS,
+      onData: (data) => {
+        setCalls(data)
+        setCallError('')
+        setRefreshing(false)
+      },
+      onError: (err) => {
+        setCallError(err.response?.data?.message || 'Could not load the calls')
+        setRefreshing(false)
+      },
+    })
+    poll.current = calls
+    return calls.stop
   }, [])
 
   useEffect(() => {
-    async function getAllClassrooms() {
-      try {
-        const response = await getClassrooms()
-        setClassrooms(response)
-      } catch {
-        setClassrooms([])
-      }
-    }
-
-    if (user.role === 'instructor') getAllClassrooms()
+    if (user.role !== 'instructor') return
+    return loadPageData(getClassrooms, {
+      onData: setClassrooms,
+      setError: setRoomError,
+      fallback: 'Could not load classrooms',
+    })
   }, [user.role])
 
   function handleChange(event) {
@@ -55,7 +61,7 @@ function VideoCallsPage({ user }) {
   return (
     <div>
       <h1>Video Calls</h1>
-      {error && <p className='error'>{error}</p>}
+      {(error || roomError) && <p className='error'>{error || roomError}</p>}
 
       {user.role === 'instructor' && (
         <form className='call-form' onSubmit={handleSubmit}>
@@ -87,8 +93,14 @@ function VideoCallsPage({ user }) {
         </form>
       )}
 
-      <h2>Live calls</h2>
-      {calls.length === 0 && <p>No calls right now.</p>}
+      <div className="workspace-heading">
+        <h2>Live calls</h2>
+        <button type="button" disabled={refreshing} onClick={() => poll.current?.refresh()}>
+          {refreshing ? 'Refreshing...' : 'Refresh calls'}
+        </button>
+      </div>
+      {callError && callError !== roomError && <p role="status">{callError}</p>}
+      {!refreshing && !callError && calls.length === 0 && <p>No calls right now.</p>}
       {calls.map((oneCall) => (
         <div key={oneCall.roomId} className='call-card'>
           <b>{oneCall.title}</b> by {oneCall.instructorName}

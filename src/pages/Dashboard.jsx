@@ -1,10 +1,11 @@
+import Loading from "../components/Loading"
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
-import { Bell, Building2, CalendarCheck, CalendarDays, Hourglass } from 'lucide-react'
+import { ArrowRight, Bell, Building2, CalendarCheck, CalendarDays, Hourglass } from 'lucide-react'
 import { getMyBookings, getAllBookings } from '../services/bookingService'
 import { getClassrooms } from '../services/classroomService'
-import { fetchMyNotifications } from '../services/notificationService'
-import { TIME_ZONE_LABEL, campusToday } from '../utils/campusTime'
+import { loadPageData } from '../utils/requestControl'
+import { TIME_ZONE_LABEL, campusNow, campusToday } from '../utils/campusTime'
 
 function formatBooking(oneBooking) {
   return `${oneBooking.classroom?.name || 'Classroom'} on ${oneBooking.date.slice(0, 10)}, ${oneBooking.startTime} - ${oneBooking.endTime}`
@@ -15,20 +16,15 @@ function MemberDashboard({ user, unreadCount }) {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    async function getMyDashboard() {
-      try {
-        const response = await getMyBookings()
-        setMyBookings(response)
-      } catch (err) {
-        setMessage(err.response?.data?.message || 'Could not load your bookings')
-      }
-    }
-
-    getMyDashboard()
+    return loadPageData(getMyBookings, {
+      onData: setMyBookings,
+      setError: setMessage,
+      fallback: 'Could not load the dashboard',
+    })
   }, [])
 
   if (!myBookings) {
-    return message ? <p>{message}</p> : <p>Loading...</p>
+    return message ? <p className="card" role="status">{message}</p> : <Loading />
   }
 
   const approvedBookings = myBookings.upcoming.filter((oneBooking) => oneBooking.status === 'approved')
@@ -81,9 +77,9 @@ function MemberDashboard({ user, unreadCount }) {
 
       <h2>Quick links</h2>
       <p className="quick-links">
-        <Link to="/classrooms">Book a classroom</Link> | {' '}
-        <Link to="/my-bookings">My bookings</Link> | {' '}
-        <Link to="/attendance/me">My attendance</Link> | {' '}
+        <Link to="/classrooms">Book a classroom</Link>
+        <Link to="/my-bookings">My bookings</Link>
+        <Link to="/attendance/me">My attendance</Link>
         <Link to="/calls">Video calls</Link>
       </p>
     </>
@@ -95,29 +91,23 @@ function AdminDashboard({ unreadCount }) {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    async function getAdminDashboard() {
-      try {
-        const [pendingBookings, approvedBookings, allClassrooms] = await Promise.all([
-          getAllBookings('pending'),
-          getAllBookings('approved'),
-          getClassrooms(),
-        ])
+    const load = () => Promise.all([getAllBookings('pending'), getAllBookings('approved'), getClassrooms()])
+    return loadPageData(load, {
+      onData: ([pendingBookings, approvedBookings, allClassrooms]) => {
         setSummary({
           pendingBookings,
-          todaysBookings: approvedBookings.filter((oneBooking) => oneBooking.date.slice(0, 10) === campusToday()),
+          todaysBookings: approvedBookings.filter((booking) => booking.date.slice(0, 10) === campusToday()),
           classroomsCount: allClassrooms.length,
-          maintenanceCount: allClassrooms.filter((oneClassroom) => oneClassroom.status === 'maintenance').length,
+          maintenanceCount: allClassrooms.filter((room) => room.status === 'maintenance').length,
         })
-      } catch (err) {
-        setMessage(err.response?.data?.message || 'Could not load the dashboard')
-      }
-    }
-
-    getAdminDashboard()
+      },
+      setError: setMessage,
+      fallback: 'Could not load the dashboard',
+    })
   }, [])
 
   if (!summary) {
-    return message ? <p>{message}</p> : <p>Loading...</p>
+    return message ? <p className="card" role="status">{message}</p> : <Loading />
   }
 
   return (
@@ -163,47 +153,32 @@ function AdminDashboard({ unreadCount }) {
 
       <h2>Quick links</h2>
       <p className="quick-links">
-        <Link to="/admin/bookings">Booking approvals</Link> | {' '}
-        <Link to="/admin/classrooms">Manage classrooms</Link> | {' '}
-        <Link to="/admin/users">Manage users</Link> | {' '}
-        <Link to="/attendance">Attendance</Link> | {' '}
+        <Link to="/admin/bookings">Booking approvals</Link>
+        <Link to="/admin/classrooms">Manage classrooms</Link>
+        <Link to="/admin/users">Manage users</Link>
+        <Link to="/attendance">Attendance</Link>
         <Link to="/admin/analytics">Analytics</Link>
       </p>
     </>
   )
 }
 
-function Dashboard({ user }) {
-  const [unreadCount, setUnreadCount] = useState(0)
-
-  useEffect(() => {
-    async function getUnreadCount() {
-      try {
-        const response = await fetchMyNotifications()
-        setUnreadCount(response.unreadCount)
-      } catch {
-        setUnreadCount(0)
-      }
-    }
-
-    getUnreadCount()
-  }, [])
-
+function Dashboard({ user, unreadCount }) {
   return (
-    <div>
+    <main className="dashboard">
       <div className="dashboard-hero">
         <div>
-          <h1>Welcome {user.username}</h1>
-          <p className="page-intro">Signed in as {user.role}</p>
+          <h1>Welcome, {user.username}</h1>
+          <p className="page-intro">{user.role} workspace &middot; {campusNow().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}</p>
         </div>
-        <Link to="/classrooms" className="btn btn-primary">Browse classrooms</Link>
+        <Link to="/classrooms" className="btn btn-primary">Browse classrooms <ArrowRight size={17} /></Link>
       </div>
       {user.role === 'admin' ? (
         <AdminDashboard unreadCount={unreadCount} />
       ) : (
         <MemberDashboard user={user} unreadCount={unreadCount} />
       )}
-    </div>
+    </main>
   )
 }
 

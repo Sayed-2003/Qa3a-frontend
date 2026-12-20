@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router'
 import toast from 'react-hot-toast'
 import { signIn } from '../services/authService'
-import AuthAside from '../components/AuthAside'
+import AuthForm from '../components/AuthForm'
 
 function SignIn({ setUser }) {
   const navigate = useNavigate()
@@ -27,7 +27,6 @@ function SignIn({ setUser }) {
     if (!username.trim() || !password) {
       const message = 'Username and password are required.'
       setError(message)
-      toast.error(message)
       return
     }
 
@@ -40,47 +39,18 @@ function SignIn({ setUser }) {
     } catch (err) {
       const message = err?.response?.data?.message || 'Unable to sign in. Please try again.'
       setError(message)
-      toast.error(message)
       setSubmitting(false)
     }
   }
 
   return (
-    <main className='auth-page'>
-      <AuthAside />
-      <h1>Sign In</h1>
-      <p className='error'>{error}</p>
-      <form autoComplete='off' onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor='username'>Username:</label>
-          <input
-            type='text'
-            autoComplete='off'
-            id='username'
-            value={username}
-            name='username'
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor='password'>Password:</label>
-          <input
-            type='password'
-            autoComplete='off'
-            id='password'
-            value={password}
-            name='password'
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <div>
-          <button type='submit' disabled={submitting}>{submitting ? 'Signing in...' : 'Sign In'}</button>
-          <button type='button' onClick={() => navigate('/')}>Cancel</button>
-        </div>
-      </form>
-    </main>
+    <AuthForm
+      formData={formData}
+      error={error}
+      submitting={submitting}
+      onChange={handleChange}
+      onSubmit={handleSubmit}
+    />
   )
 }
 

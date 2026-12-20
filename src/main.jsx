@@ -1,7 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Toaster } from "react-hot-toast";
+import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
 import "./index.css";
+import "./styles/campus.css";
+import "./styles/auth.css";
+import "./styles/workspace.css";
+import "./styles/directory.css";
 import App from "./App.jsx";
 import { BrowserRouter } from "react-router";
 

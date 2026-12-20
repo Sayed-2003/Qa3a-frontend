@@ -1,3 +1,4 @@
+import Loading from "../components/Loading"
 import { useEffect, useState } from "react";
 import {
   approveBooking,
@@ -92,7 +93,7 @@ function BookingApprovalsPage() {
       </div>
 
       {error && <p className="error">{error}</p>}
-      {loading && <p>Loading...</p>}
+      {loading && <Loading />}
       {!loading && bookings.length === 0 && <p>No bookings found.</p>}
 
       {!loading && bookings.length > 0 && (

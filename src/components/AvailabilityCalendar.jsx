@@ -1,3 +1,5 @@
+import { loadPageData } from "../utils/requestControl"
+import Loading from "./Loading"
 import { useEffect, useState } from "react";
 import { getAvailability } from "../services/classroomService";
 import { TIME_ZONE_LABEL, campusToday } from "../utils/campusTime"
@@ -8,27 +10,12 @@ function AvailabilityCalendar({ classroomId }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadAvailability() {
-      try {
-        const data = await getAvailability(classroomId, date);
-        if (!cancelled) setAvailability(data);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err?.response?.data?.message || "Unable to load availability.",
-          );
-        }
-      }
-    }
-
-    loadAvailability();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [classroomId, date]);
+    return loadPageData(() => getAvailability(classroomId, date), {
+      onData: setAvailability,
+      setError,
+      fallback: "Unable to load availability.",
+    })
+  }, [classroomId, date])
 
   function handleDateChange(event) {
     setError("");
@@ -49,7 +36,7 @@ function AvailabilityCalendar({ classroomId }) {
       />
 
       {error && <p className="error">{error}</p>}
-      {loading && <p>Loading...</p>}
+      {loading && <Loading />}
 
       {!error && !loading && (
         <div>

@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import Brand from './Brand'
+import { useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import {
   House,
@@ -17,32 +18,9 @@ import {
   Menu,
   X,
 } from 'lucide-react'
-import { fetchMyNotifications } from '../services/notificationService'
 
-function Navbar({ user, handleLogout }) {
-  const [unreadCount, setUnreadCount] = useState(0)
+function Navbar({ user, handleLogout, unreadCount }) {
   const [menuOpen, setMenuOpen] = useState(false)
-
-  useEffect(() => {
-    if (!user) return
-
-    async function getUnreadCount() {
-      try {
-        const response = await fetchMyNotifications()
-        setUnreadCount(response.unreadCount)
-      } catch {
-        setUnreadCount(0)
-      }
-    }
-
-    getUnreadCount()
-    const interval = setInterval(getUnreadCount, 30000)
-    window.addEventListener('notifications-changed', getUnreadCount)
-    return () => {
-      clearInterval(interval)
-      window.removeEventListener('notifications-changed', getUnreadCount)
-    }
-  }, [user])
 
   function closeMenu() {
     setMenuOpen(false)
@@ -51,10 +29,7 @@ function Navbar({ user, handleLogout }) {
   return (
     <nav className={`${user ? 'sidebar' : 'topbar'}${menuOpen ? ' is-open' : ''}`}>
       <div className='nav-head'>
-        <Link to='/' className='brand' onClick={closeMenu}>
-          <span className='brand-mark'>Q</span>
-          <span className='brand-name'>Qa3a</span>
-        </Link>
+        <Brand onClick={closeMenu} />
         <button
           type='button'
           className='nav-toggle'
@@ -68,8 +43,9 @@ function Navbar({ user, handleLogout }) {
 
       <div className='nav-links' onClick={closeMenu}>
         {user && <p className='nav-section'>Workspace</p>}
-        <NavLink to='/' end><House size={18} />Homepage</NavLink>
+        <NavLink to='/' end><House size={18} />Home</NavLink>
         <NavLink to='/classrooms'><School size={18} />Classrooms</NavLink>
+        {!user && <Link to='/#how-it-works'>How it works</Link>}
         {user
         ?
         (<>

@@ -1,3 +1,5 @@
+import { loadPageData } from "../utils/requestControl"
+import Loading from "../components/Loading"
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
 import { fetchMyNotifications, markNotificationRead, markAllNotificationsRead } from '../services/notificationService'
@@ -8,18 +10,12 @@ function NotificationsPage() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    async function getMyNotifications() {
-      try {
-        const response = await fetchMyNotifications()
-        setNotifications(response.notifications)
-      } catch (err) {
-        setMessage(err.response?.data?.message || 'Could not load your notifications')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    getMyNotifications()
+    return loadPageData(fetchMyNotifications, {
+      onData: (data) => setNotifications(data.notifications),
+      setError: setMessage,
+      setLoading,
+      fallback: "Could not load your notifications",
+    })
   }, [])
 
   async function handleRead(oneNotification) {
@@ -47,7 +43,7 @@ function NotificationsPage() {
     return (
       <div>
         <h1>Notifications</h1>
-        <p>Loading...</p>
+        <Loading />
       </div>
     )
   }

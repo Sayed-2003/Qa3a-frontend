@@ -1,3 +1,4 @@
+import Loading from "../components/Loading"
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
@@ -81,7 +82,7 @@ function ClassroomQrPage() {
           {copied && <span className="no-print"> Copied</span>}
         </div>
       ) : (
-        !message && <p>Loading...</p>
+        !message && <Loading />
       )}
 
       <div className="no-print">

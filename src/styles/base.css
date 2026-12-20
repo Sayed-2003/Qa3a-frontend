@@ -97,7 +97,7 @@ strong {
 }
 
 :focus-visible {
-  outline: 3px solid var(--primary-ring);
+  outline: 3px solid var(--brand-400);
   outline-offset: 2px;
 }
 
@@ -116,6 +116,14 @@ strong {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(24px) scale(.91); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { animation: spin .9s linear infinite; }
 
 @keyframes rise {
   from {
@@ -152,6 +160,7 @@ strong {
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
