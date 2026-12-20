@@ -22,6 +22,7 @@ import SessionAttendancePage from "./pages/SessionAttendancePage"
 import VideoCallsPage from "./pages/VideoCallsPage"
 import VideoRoomPage from "./pages/VideoRoomPage"
 import ClassChatPage from "./pages/ClassChatPage"
+import NotificationsPage from "./pages/NotificationsPage"
 import { getUserFromToken, logout } from "./services/authService"
 
 function App() {
@@ -58,6 +59,14 @@ function App() {
           element={
             <ProtectedRoute user={user}>
               <Dashboard user={user} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <ProtectedRoute user={user}>
+              <NotificationsPage />
             </ProtectedRoute>
           }
         />
