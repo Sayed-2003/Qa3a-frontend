@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { getClassroom } from "../services/classroomService";
 import { createBooking } from "../services/bookingService";
+import { createNewWaitlistEntry } from "../services/waitlistService"
 import toast from "react-hot-toast"
 import { TIME_ZONE_LABEL, campusNow, campusToday, campusTimestamp } from "../utils/campusTime"
 
@@ -21,6 +22,7 @@ function BookClassroomPage() {
   const [classroom, setClassroom] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [slotTaken, setSlotTaken] = useState(false)
   const [form, setForm] = useState({
     date: "",
     startTime: "",
@@ -44,6 +46,29 @@ function BookClassroomPage() {
 
   function handleChange(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
+    setSlotTaken(false)
+  }
+
+  async function handleJoinWaitlist() {
+    setError("")
+    setSaving(true)
+
+    try {
+      const createdEntry = await createNewWaitlistEntry({
+        classroom: id,
+        date: form.date,
+        startTime: form.startTime,
+        endTime: form.endTime,
+        purpose: form.purpose.trim(),
+        attendees: Number(form.attendees),
+      })
+      toast.success(`You are number ${createdEntry.position} on the waitlist. We will book it for you if it frees up.`)
+      navigate("/my-bookings")
+    } catch (err) {
+      setError(err?.response?.data?.message || "Unable to join the waitlist.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function handleSubmit(event) {
@@ -69,6 +94,7 @@ function BookClassroomPage() {
       navigate("/my-bookings");
     } catch (err) {
       setError(err?.response?.data?.message || "Unable to create booking.");
+      setSlotTaken(err?.response?.status === 409 && Boolean(err?.response?.data?.conflict) && form.repeatWeeks === "1")
     } finally {
       setSaving(false);
     }
@@ -89,6 +115,14 @@ function BookClassroomPage() {
       <p>Booking hours: 08:00–22:00 ({TIME_ZONE_LABEL}).</p>
 
       {error && <p className="error">{error}</p>}
+      {slotTaken && (
+        <p>
+          This time is taken.{" "}
+          <button type="button" disabled={saving} onClick={handleJoinWaitlist}>
+            Join the waitlist
+          </button>
+        </p>
+      )}
 
       <form onSubmit={handleSubmit}>
         <div>

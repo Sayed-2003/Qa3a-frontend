@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router"
 import { getUserFromToken } from "../services/authService"
 import { cancelBooking, cancelSeries, getMyBookings } from "../services/bookingService";
+import { fetchMyWaitlist, leaveWaitlist } from "../services/waitlistService"
 import { TIME_ZONE_LABEL, campusNow, campusTimestamp } from "../utils/campusTime"
 
 function canCancel(booking) {
@@ -16,12 +17,14 @@ function MyBookingsPage() {
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0)
+  const [waitlist, setWaitlist] = useState([])
 
   useEffect(() => {
     async function loadBookings() {
       try {
         setError("")
         setBookings(await getMyBookings())
+        setWaitlist(await fetchMyWaitlist())
       } catch (err) {
         setError(err?.response?.data?.message || "Unable to load bookings.")
       } finally {
@@ -61,6 +64,21 @@ function MyBookingsPage() {
       setRefreshCount(refreshCount + 1)
     } catch (err) {
       setError(err?.response?.data?.message || "Unable to cancel the weekly bookings.")
+    } finally {
+      setCancellingId(null)
+    }
+  }
+
+  async function handleLeaveWaitlist(entry) {
+    if (!window.confirm(`Leave the waitlist for ${entry.classroom?.name || "this classroom"}?`)) return
+
+    try {
+      setCancellingId(entry._id)
+      setError("")
+      await leaveWaitlist(entry._id)
+      setRefreshCount(refreshCount + 1)
+    } catch (err) {
+      setError(err?.response?.data?.message || "Unable to leave the waitlist.")
     } finally {
       setCancellingId(null)
     }
@@ -145,6 +163,42 @@ function MyBookingsPage() {
         <>
           <h2>Upcoming bookings</h2>
           {renderBookings(bookings.upcoming || [], true)}
+
+          {waitlist.length > 0 && (
+            <>
+              <h2>My waitlist</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Classroom</th>
+                    <th>Date</th>
+                    <th>Time ({TIME_ZONE_LABEL})</th>
+                    <th>Purpose</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {waitlist.map((oneEntry) => (
+                    <tr key={oneEntry._id}>
+                      <td>{oneEntry.classroom?.name || "-"}</td>
+                      <td>{oneEntry.date.slice(0, 10)}</td>
+                      <td>{oneEntry.startTime} - {oneEntry.endTime}</td>
+                      <td>{oneEntry.purpose}</td>
+                      <td>
+                        <button
+                          type="button"
+                          disabled={cancellingId !== null}
+                          onClick={() => handleLeaveWaitlist(oneEntry)}
+                        >
+                          {cancellingId === oneEntry._id ? "Leaving..." : "Leave waitlist"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
 
           <h2>Past bookings</h2>
           {renderBookings(bookings.past || [])}
