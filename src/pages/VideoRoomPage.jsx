@@ -12,6 +12,11 @@ const configuration = {
   iceCandidatePoolSize: 10,
 }
 
+function findVideoTransceiver(peer) {
+  const videoTransceivers = peer.getTransceivers().filter((oneTransceiver) => oneTransceiver.receiver.track.kind === 'video' && !oneTransceiver.stopped)
+  return videoTransceivers.find((oneTransceiver) => oneTransceiver.mid !== null) || videoTransceivers[0]
+}
+
 function VideoRoomPage({ user }) {
   const { roomId } = useParams()
   const navigate = useNavigate()
@@ -26,11 +31,13 @@ function VideoRoomPage({ user }) {
   const [mediaNotice, setMediaNotice] = useState('')
   const [socket, setSocket] = useState(null)
   const [joined, setJoined] = useState(false)
+  const [screenStream, setScreenStream] = useState(null)
 
   const socketRef = useRef(null)
   const streamRef = useRef(null)
   const peersRef = useRef({})
   const waitingCandidatesRef = useRef({})
+  const screenTrackRef = useRef(null)
 
   function createPeer(socketId, otherUser) {
     const peer = new RTCPeerConnection(configuration)
@@ -43,12 +50,25 @@ function VideoRoomPage({ user }) {
       }
     }
 
+    function showTrack(track, isShown) {
+      setRemoteUsers((prev) => {
+        const foundUser = prev.find((oneUser) => oneUser.socketId === socketId)
+        const otherTracks = foundUser ? foundUser.stream.getTracks().filter((oneTrack) => oneTrack.kind !== track.kind) : []
+        const stream = new MediaStream(isShown ? [...otherTracks, track] : otherTracks)
+        return [
+          ...prev.filter((oneUser) => oneUser.socketId !== socketId),
+          { socketId, username: otherUser.username, role: otherUser.role, stream },
+        ]
+      })
+    }
+
     peer.ontrack = (event) => {
-      const stream = event.streams[0]
-      setRemoteUsers((prev) => [
-        ...prev.filter((oneUser) => oneUser.socketId !== socketId),
-        { socketId, username: otherUser.username, role: otherUser.role, stream },
-      ])
+      const track = event.track
+      if (track.kind === 'video') {
+        track.onmute = () => showTrack(track, false)
+        track.onunmute = () => showTrack(track, true)
+      }
+      showTrack(track, !track.muted || track.kind === 'audio')
     }
 
     peersRef.current[socketId] = peer
@@ -72,17 +92,39 @@ function VideoRoomPage({ user }) {
     }
   }
 
+  async function sendScreenIfSharing(peer) {
+    if (!screenTrackRef.current) return
+    const transceiver = findVideoTransceiver(peer)
+    if (!transceiver) return
+    transceiver.direction = 'sendrecv'
+    await transceiver.sender.replaceTrack(screenTrackRef.current)
+  }
+
+  async function sendVideoTrack(socketId, peer, track) {
+    const transceiver = findVideoTransceiver(peer)
+    if (!transceiver) return
+    await transceiver.sender.replaceTrack(track)
+    const direction = track ? 'sendrecv' : 'recvonly'
+    if (transceiver.direction === direction) return
+    transceiver.direction = direction
+    const offer = await peer.createOffer()
+    await peer.setLocalDescription(offer)
+    socketRef.current.emit('calling', { type: 'offer', to: socketId, sdp: offer.sdp })
+  }
+
   async function makeCall(other) {
     const peer = createPeer(other.socketId, other)
+    await sendScreenIfSharing(peer)
     const offer = await peer.createOffer()
     await peer.setLocalDescription(offer)
     socketRef.current.emit('calling', { type: 'offer', to: other.socketId, sdp: offer.sdp })
   }
 
   async function handleOffer(message) {
-    const peer = createPeer(message.from, message.user)
+    const peer = peersRef.current[message.from] || createPeer(message.from, message.user)
     await peer.setRemoteDescription({ type: 'offer', sdp: message.sdp })
     await addWaitingCandidates(message.from)
+    await sendScreenIfSharing(peer)
     const answer = await peer.createAnswer()
     await peer.setLocalDescription(answer)
     socketRef.current.emit('calling', { type: 'answer', to: message.from, sdp: answer.sdp })
@@ -182,6 +224,8 @@ function VideoRoomPage({ user }) {
 
     return () => {
       leftPage = true
+      if (screenTrackRef.current) screenTrackRef.current.stop()
+      screenTrackRef.current = null
       if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop())
       streamRef.current = null
       Object.values(peersRef.current).forEach((peer) => peer.close())
@@ -200,6 +244,46 @@ function VideoRoomPage({ user }) {
   function handleToggleCamera() {
     streamRef.current.getVideoTracks().forEach((track) => (track.enabled = !cameraOn))
     setCameraOn(!cameraOn)
+  }
+
+  async function stopScreenShare() {
+    const screenTrack = screenTrackRef.current
+    if (!screenTrack) return
+    screenTrackRef.current = null
+    screenTrack.stop()
+    setScreenStream(null)
+    const cameraTrack = streamRef.current?.getVideoTracks()[0] || null
+    for (const [socketId, peer] of Object.entries(peersRef.current)) {
+      try {
+        await sendVideoTrack(socketId, peer, cameraTrack)
+      } catch (err) {
+        console.log(err)
+      }
+    }
+  }
+
+  async function handleShareScreen() {
+    if (screenTrackRef.current) return stopScreenShare()
+
+    let displayStream
+    try {
+      displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true })
+    } catch {
+      setMediaNotice('Screen sharing was cancelled or is not allowed in this browser.')
+      return
+    }
+
+    const screenTrack = displayStream.getVideoTracks()[0]
+    screenTrack.onended = () => stopScreenShare()
+    screenTrackRef.current = screenTrack
+    setScreenStream(displayStream)
+    for (const [socketId, peer] of Object.entries(peersRef.current)) {
+      try {
+        await sendVideoTrack(socketId, peer, screenTrack)
+      } catch (err) {
+        console.log(err)
+      }
+    }
   }
 
   function handleLeave() {
@@ -241,7 +325,8 @@ function VideoRoomPage({ user }) {
       <div className='video-call-layout'>
         <div>
           <div className='video-grid'>
-            {localStream?.getVideoTracks().length > 0 && <VideoTile stream={localStream} name={`${user.username} (you)`} muted />}
+            {screenStream && <VideoTile stream={screenStream} name='Your screen (everyone sees this)' muted />}
+            {!screenStream && localStream?.getVideoTracks().length > 0 && <VideoTile stream={localStream} name={`${user.username} (you)`} muted />}
             {remoteUsers.map((oneUser) => (
               <VideoTile key={oneUser.socketId} stream={oneUser.stream} name={`${oneUser.username} (${oneUser.role})`} />
             ))}
@@ -252,6 +337,9 @@ function VideoRoomPage({ user }) {
           <div className='call-controls'>
             <button onClick={handleToggleMic} disabled={!localStream?.getAudioTracks().length}>{localStream && !localStream.getAudioTracks().length ? 'No microphone' : micOn ? 'Mute' : 'Unmute'}</button>
             <button onClick={handleToggleCamera} disabled={!localStream?.getVideoTracks().length}>{localStream && !localStream.getVideoTracks().length ? 'No camera' : cameraOn ? 'Camera Off' : 'Camera On'}</button>
+            {navigator.mediaDevices?.getDisplayMedia && (
+              <button onClick={handleShareScreen} disabled={!joined}>{screenStream ? 'Stop sharing' : 'Share screen'}</button>
+            )}
             <button onClick={handleLeave}>{user.role === 'instructor' ? 'End Call' : 'Leave'}</button>
           </div>
         </div>
