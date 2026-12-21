@@ -216,17 +216,10 @@ function ManageClassroomsPage() {
           />
         </div>
         <div>
-          <label htmlFor="image">Image URL:</label>
-          <input
-            type="text"
-            id="image"
-            name="image"
-            value={form.image}
-            onChange={handleChange}
-          />
-        </div>
-        <div>
-          <label htmlFor="image-file">Upload image:</label>
+          <label htmlFor="image-file">Classroom image:</label>
+          {form.image && !imageFile && (
+            <img src={form.image} alt="Current classroom" style={{ width: "100%", maxWidth: "220px", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: "10px" }} />
+          )}
           <input
             ref={imageInputRef}
             type="file"
@@ -235,7 +228,7 @@ function ManageClassroomsPage() {
             disabled={saving}
             onChange={handleImageFileChange}
           />
-          {imageFile && <small>{imageFile.name} will replace the image URL when saved.</small>}
+          {imageFile && <small>{imageFile.name} will be used when saved.</small>}
           {saving && imageFile && <small>Uploading image: {uploadProgress}%</small>}
         </div>
         <div>
