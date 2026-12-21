@@ -14,6 +14,7 @@ import {
   Building2,
   Users,
   ChartColumn,
+  BookOpen,
   LogOut,
   Menu,
   X,
@@ -56,6 +57,7 @@ function Navbar({ user, handleLogout, unreadCount }) {
             <Bell size={18} />Notifications
             {unreadCount > 0 && <span className='nav-badge'>{unreadCount}</span>}
           </NavLink>
+          <NavLink to='/classes'><BookOpen size={18} />My Classes</NavLink>
           {user.role === 'instructor' && (
             <NavLink to='/my-bookings'><CalendarCheck size={18} />My Bookings</NavLink>
           )}
@@ -74,6 +76,7 @@ function Navbar({ user, handleLogout, unreadCount }) {
               <NavLink to='/admin/bookings'><ShieldCheck size={18} />Booking Approvals</NavLink>
               <NavLink to='/admin/classrooms'><Building2 size={18} />Manage Classrooms</NavLink>
               <NavLink to='/admin/users'><Users size={18} />Manage Users</NavLink>
+              <NavLink to='/admin/classes'><BookOpen size={18} />Manage Classes</NavLink>
               <NavLink to='/admin/analytics'><ChartColumn size={18} />Analytics</NavLink>
             </>
           )}
