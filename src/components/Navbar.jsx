@@ -1,3 +1,9 @@
+import Commands from '../admin/Commands'
+import { getAllBookings } from '../services/bookingService'
+import { refreshWhenVisible } from '../utils/requestControl'
+import { actionable } from '../admin/data'
+import { campusNow } from '../utils/campusTime'
+import { useCampusMinute } from '../utils/useSchedule'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import {
@@ -22,49 +28,85 @@ import {
 import Brand from './Brand'
 import { Dialog } from './Workspace'
 
+const adminGroups = [
+  [
+    'Overview',
+    [
+      ['/dashboard', LayoutDashboard, 'Dashboard'],
+      ['/', House, 'Home'],
+    ],
+  ],
+  [
+    'Academic operations',
+    [
+      ['/admin/bookings', ShieldCheck, 'Booking Approvals'],
+      ['/classrooms', DoorOpen, 'Classroom Directory'],
+      ['/attendance', ClipboardList, 'Attendance Records'],
+    ],
+  ],
+  [
+    'Management',
+    [
+      ['/admin/classrooms', Building2, 'Manage Classrooms'],
+      ['/admin/users', Users, 'Manage Users'],
+      ['/admin/classes', BookOpen, 'Manage Classes'],
+    ],
+  ],
+  ['Insights', [['/admin/analytics', ChartColumn, 'Analytics']]],
+  ['Personal', [['/notifications', Bell, 'Notifications']]],
+]
+function Pending() {
+  const [rows, set] = useState([])
+  useCampusMinute()
+  useEffect(() => {
+    const poll = refreshWhenVisible(() => getAllBookings('pending'), {
+      interval: 120000,
+      onData: set,
+      onError: () => set([]),
+    })
+    window.addEventListener('bookings-changed', poll.refresh)
+    return () => {
+      poll.stop()
+      window.removeEventListener('bookings-changed', poll.refresh)
+    }
+  }, [])
+  const now = +campusNow()
+  const count = rows.filter((b) => actionable(b, now)).length
+  return count ? <b>{count}</b> : null
+}
 function Links({ user, unreadCount, close }) {
   const { pathname } = useLocation()
   const list = useRef(null)
   const previous = useRef(unreadCount)
   const instructor = user.role === 'instructor'
   const admin = user.role === 'admin'
-  const groups = [
-    [
-      'Workspace',
-      [
-        ['/', House, 'Home'],
-        ['/dashboard', LayoutDashboard, 'Dashboard'],
-      ],
-    ],
-    [
-      'Classrooms',
-      [
-        user.role !== 'student' && ['/classrooms', DoorOpen, 'Classrooms'],
-        instructor && ['/my-bookings', CalendarCheck, 'My Bookings'],
-      ],
-    ],
-    [
-      instructor ? 'Teaching' : 'Classes',
-      [
-        ['/classes', BookOpen, 'My Classes'],
-        !admin && ['/attendance/me', UserCheck, 'My Attendance'],
-        (instructor || admin) && ['/attendance', ClipboardList, 'Attendance Records'],
-      ],
-    ],
-    ['Personal', [['/notifications', Bell, 'Notifications']]],
-    [
-      'Administration',
-      admin
-        ? [
-            ['/admin/bookings', ShieldCheck, 'Booking Approvals'],
-            ['/admin/classrooms', Building2, 'Manage Classrooms'],
-            ['/admin/users', Users, 'Manage Users'],
-            ['/admin/classes', BookOpen, 'Manage Classes'],
-            ['/admin/analytics', ChartColumn, 'Analytics'],
-          ]
-        : [],
-    ],
-  ]
+  const groups = admin
+    ? adminGroups
+    : [
+        [
+          'Workspace',
+          [
+            ['/', House, 'Home'],
+            ['/dashboard', LayoutDashboard, 'Dashboard'],
+          ],
+        ],
+        [
+          'Classrooms',
+          [
+            user.role !== 'student' && ['/classrooms', DoorOpen, 'Classrooms'],
+            instructor && ['/my-bookings', CalendarCheck, 'My Bookings'],
+          ],
+        ],
+        [
+          instructor ? 'Teaching' : 'Classes',
+          [
+            !admin && ['/classes', BookOpen, 'My Classes'],
+            !admin && ['/attendance/me', UserCheck, 'My Attendance'],
+            (instructor || admin) && ['/attendance', ClipboardList, 'Attendance Records'],
+          ],
+        ],
+        ['Personal', [['/notifications', Bell, 'Notifications']]],
+      ]
   useLayoutEffect(() => {
     const el = list.current
     function measure() {
@@ -113,6 +155,7 @@ function Links({ user, unreadCount, close }) {
                 >
                   <Icon size={20} />
                   <span>{label}</span>
+                  {href === '/admin/bookings' && <Pending />}
                   {href === '/notifications' && unreadCount > 0 && <b>{unreadCount}</b>}
                 </NavLink>
               ))}
@@ -196,6 +239,7 @@ export default function Navbar({ user, handleLogout, unreadCount }) {
     <nav className={'rail' + (compact ? ' compact' : '')} aria-label="Campus">
       <div className="rail-head">
         <Brand onClick={close} />
+        {user.role === 'admin' && <Commands groups={adminGroups} />}
         <button
           className="collapse"
           onClick={() => setCompact(!compact)}

@@ -5,6 +5,26 @@ import { campusToday } from '../utils/campusTime'
 import { Link, useLocation } from 'react-router'
 import { ArrowRight, CalendarDays, CircleCheckBig, GraduationCap, ScanLine, Search } from 'lucide-react'
 
+const adminSteps = [
+  {
+    Icon: Search,
+    title: 'Manage classrooms',
+    detail: 'Review equipment and room status.',
+    to: '/admin/classrooms',
+  },
+  {
+    Icon: CalendarDays,
+    title: 'Check attendance',
+    detail: 'View sessions and correct records.',
+    to: '/attendance',
+  },
+  {
+    Icon: CircleCheckBig,
+    title: 'Explore analytics',
+    detail: 'Compare bookings and occupancy.',
+    to: '/admin/analytics',
+  },
+]
 const steps = [
   {
     Icon: Search,
@@ -85,7 +105,26 @@ export default function Homepage({ user }) {
     <main className="campus">
       <section className="welcome">
         <div>
-          {isStudent ? (
+          {user?.role === 'admin' ? (
+            <>
+              <div className="campus-label">
+                <GraduationCap size={21} />
+                Administrator workspace
+              </div>
+              <h1>
+                Campus <em>overview</em>
+              </h1>
+              <p>Review bookings, manage classrooms and follow today’s schedule.</p>
+              <div className="campus-actions">
+                <Link className="btn btn-primary" to="/dashboard">
+                  Open dashboard <ArrowRight size={19} />
+                </Link>
+                <Link className="btn" to="/admin/bookings">
+                  Review requests
+                </Link>
+              </div>
+            </>
+          ) : isStudent ? (
             <>
               <div className="campus-label">
                 <GraduationCap size={21} /> Student workspace
@@ -128,11 +167,7 @@ export default function Homepage({ user }) {
                 <Link to="/classrooms" className="btn btn-primary">
                   Browse Classrooms <ArrowRight size={19} />
                 </Link>
-                {user?.role === 'admin' ? (
-                  <Link to="/admin/bookings" className="btn">
-                    Booking Approvals
-                  </Link>
-                ) : user ? (
+                {user ? (
                   <Link to="/my-bookings" className="btn">
                     My Bookings
                   </Link>
@@ -169,15 +204,15 @@ export default function Homepage({ user }) {
       )}
       {!isStudent && (
         <section ref={stepsRef} id="how-it-works">
-          <h2>How it works</h2>
+          <h2>{user?.role === 'admin' ? 'Academic operations' : 'How it works'}</h2>
           <ol>
-            {steps.map(({ Icon, title, detail }, index) => (
+            {(user?.role === 'admin' ? adminSteps : steps).map(({ Icon, title, detail, to }, index) => (
               <li key={title}>
                 <div>
                   <Icon size={25} />
                   <span>0{index + 1}</span>
                 </div>
-                <h3>{title}</h3>
+                <h3>{to ? <Link to={to}>{title}</Link> : title}</h3>
                 <p>{detail}</p>
               </li>
             ))}

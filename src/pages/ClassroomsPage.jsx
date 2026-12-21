@@ -10,7 +10,7 @@ import { getClassrooms } from '../services/classroomService'
 import { EQUIPMENT } from '../utils/equipment'
 
 const empty = { search: '', building: '', minCapacity: '', status: '', equipment: {} }
-export default function ClassroomsPage() {
+export default function ClassroomsPage({ user }) {
   const location = useLocation()
   const pop = useNavigationType() === 'POP'
   const [restore] = useState(() => pop || location.state?.directory)
@@ -72,8 +72,18 @@ export default function ClassroomsPage() {
     <main className="directory">
       <PageHeader
         title="Classrooms"
-        description="Explore campus spaces and check a room’s schedule before you book."
-      />
+        description={
+          user?.role === 'admin'
+            ? 'Review room facilities and schedules.'
+            : 'Explore campus spaces and check a room’s schedule before you book.'
+        }
+      >
+        {user?.role === 'admin' && (
+          <Link className="btn btn-primary" to="/admin/classrooms">
+            Manage classrooms
+          </Link>
+        )}
+      </PageHeader>
       <ClassroomFilters
         filters={filters}
         setFilters={setFilters}

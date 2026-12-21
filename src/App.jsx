@@ -1,3 +1,4 @@
+import AdminAttendance from './admin/Attendance'
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useNavigate, useLocation } from "react-router"
 import toast from "react-hot-toast"
@@ -15,23 +16,23 @@ import ClassroomDetailsPage from "./pages/ClassroomDetailsPage";
 import BookClassroomPage from "./pages/BookClassroomPage";
 import MyBookingsPage from "./pages/MyBookingsPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import ManageClassroomsPage from "./pages/ManageClassroomsPage";
-import ManageUsersPage from "./pages/ManageUsersPage"
-import BookingApprovalsPage from "./pages/BookingApprovalsPage"
 import MyAttendancePage from "./pages/MyAttendancePage"
 import AttendancePage from "./pages/AttendancePage"
-import ClassroomQrPage from "./pages/ClassroomQrPage"
 import CheckInPage from "./pages/CheckInPage"
 import SessionAttendancePage from "./pages/SessionAttendancePage"
 import ClassChatPage from "./pages/ClassChatPage"
 import NotificationsPage from "./pages/NotificationsPage"
 import MyClassesPage from "./pages/MyClassesPage"
-import ManageClassesPage from "./pages/ManageClassesPage"
 import Loading from "./components/Loading"
 import { getUserFromToken, logout } from "./services/authService"
 import { fetchMyNotifications } from "./services/notificationService"
 import { NOTIFICATION_REFRESH_MS, refreshWhenVisible } from "./utils/requestControl"
 
+const ManageClassroomsPage = lazy(() => import("./pages/ManageClassroomsPage"))
+const ManageUsersPage = lazy(() => import("./pages/ManageUsersPage"))
+const ManageClassesPage = lazy(() => import("./pages/ManageClassesPage"))
+const BookingApprovalsPage = lazy(() => import("./pages/BookingApprovalsPage"))
+const ClassroomQrPage = lazy(() => import("./pages/ClassroomQrPage"))
 const ClassPage = lazy(() => import("./pages/ClassPage"))
 const VideoRoomPage = lazy(() => import("./pages/VideoRoomPage"))
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"))
@@ -95,7 +96,7 @@ function App() {
   }
 
   return (
-    <div className={user ? "app-shell app-shell--auth" : "app-shell"} inert={!!entrance}>
+    <div data-role={user?.role} className={user ? "app-shell app-shell--auth" : "app-shell"} inert={!!entrance}>
       {entrance && (
         <SignInDoor
           entrance={entrance}
@@ -127,12 +128,12 @@ function App() {
         <Route
           path="/classes"
           element={
-            <ProtectedRoute user={user}>
+            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
               <MyClassesPage user={user} />
             </ProtectedRoute>
           }
         />
-        <Route path="/classrooms" element={isStudent ? <Navigate to="/dashboard" replace /> : <ClassroomsPage />} />
+        <Route path="/classrooms" element={isStudent ? <Navigate to="/dashboard" replace /> : <ClassroomsPage user={user} />} />
         <Route path="/classrooms/:id" element={isStudent ? <Navigate to="/dashboard" replace /> : <ClassroomDetailsPage user={user} />} />
         <Route
           path="/classrooms/:id/book"
@@ -155,7 +156,7 @@ function App() {
           path="/admin/classrooms"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <ManageClassroomsPage />
+              <Suspense fallback={<Loading />}><ManageClassroomsPage /></Suspense>
             </ProtectedRoute>
           }
         />
@@ -163,7 +164,7 @@ function App() {
           path="/admin/classrooms/:classroomId/qr"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <ClassroomQrPage />
+              <Suspense fallback={<Loading />}><ClassroomQrPage /></Suspense>
             </ProtectedRoute>
           }
         />
@@ -171,7 +172,7 @@ function App() {
           path="/attendance/session/:bookingId"
           element={
             <ProtectedRoute user={user} allowedRoles={["instructor", "admin"]}>
-              <SessionAttendancePage />
+              <SessionAttendancePage user={user} />
             </ProtectedRoute>
           }
         />
@@ -195,7 +196,7 @@ function App() {
           path="/admin/users"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <ManageUsersPage user={user} />
+              <Suspense fallback={<Loading />}><ManageUsersPage user={user} /></Suspense>
             </ProtectedRoute>
           }
         />
@@ -203,7 +204,7 @@ function App() {
           path="/admin/classes"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <ManageClassesPage />
+              <Suspense fallback={<Loading />}><ManageClassesPage /></Suspense>
             </ProtectedRoute>
           }
         />
@@ -211,7 +212,7 @@ function App() {
           path="/admin/bookings"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <BookingApprovalsPage />
+              <Suspense fallback={<Loading />}><BookingApprovalsPage /></Suspense>
             </ProtectedRoute>
           }
         />
@@ -252,7 +253,7 @@ function App() {
           path="/attendance"
           element={
             <ProtectedRoute user={user} allowedRoles={["instructor", "admin"]}>
-              <AttendancePage user={user} />
+              {user?.role === 'admin' ? <AdminAttendance /> : <AttendancePage user={user} />}
             </ProtectedRoute>
           }
         />

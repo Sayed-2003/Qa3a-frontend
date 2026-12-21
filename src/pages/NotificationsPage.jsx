@@ -11,6 +11,7 @@ import { campusToday, campusNow, dayKey, localTime } from '../utils/campusTime'
 import { Empty, PageHeader, Segments, Skeleton, Failure } from '../components/Workspace'
 
 export default function NotificationsPage({ user, unreadCount }) {
+  const [query, search] = useState('')
   const [items, setItems] = useState(null)
   const [total, setTotal] = useState(null)
   const [params, setParams] = useSearchParams()
@@ -47,7 +48,9 @@ export default function NotificationsPage({ user, unreadCount }) {
     }
   }
   const count = total ?? unreadCount
-  const visible = (items || []).filter((n) => !unread || !n.isRead)
+  const visible = (items || []).filter(
+    (n) => (!unread || !n.isRead) && n.message.toLowerCase().includes(query.trim().toLowerCase()),
+  )
   const yesterday = new Date(campusNow().getTime() - 86400000).toISOString().slice(0, 10)
   const group = (n) =>
     dayKey(n.createdAt) === campusToday()
@@ -65,6 +68,16 @@ export default function NotificationsPage({ user, unreadCount }) {
           </button>
         )}
       </PageHeader>
+      {user.role === 'admin' && (
+        <input
+          className="ad-find"
+          type="search"
+          aria-label="Search recent notifications"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+          placeholder="Search recent notifications"
+        />
+      )}
       <Segments
         label="Notification filter"
         value={unread ? 'unread' : 'all'}
@@ -76,10 +89,17 @@ export default function NotificationsPage({ user, unreadCount }) {
       />
       {error && <Failure message={error} retry={() => refresh(retry + 1)} />}
       {!items && !error && <Skeleton />}
-      {items && !visible.length && !error && count > 0 && (
+      {items && !visible.length && !error && query && (
+        <Empty
+          icon="search"
+          title="No matching notifications"
+          action={<button onClick={() => search('')}>Clear search</button>}
+        />
+      )}
+      {items && !visible.length && !error && !query && count > 0 && (
         <p>Only the latest 50 updates are shown. Older updates are still unread.</p>
       )}
-      {items && !visible.length && !error && !count && (
+      {items && !visible.length && !error && !query && !count && (
         <Empty title="You’re all caught up" icon="bell">
           Booking updates and important announcements will appear here.
         </Empty>
