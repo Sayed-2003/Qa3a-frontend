@@ -38,8 +38,13 @@ function ManageClassroomsPage() {
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
   const [uploadProgress, setUploadProgress] = useState(0);
   const imageInputRef = useRef(null);
+
+  useEffect(() => () => {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+  }, [imagePreview]);
 
   useEffect(() => {
     async function loadClassrooms() {
@@ -71,6 +76,8 @@ function ManageClassroomsPage() {
     setForm(emptyForm);
     setEditingId(null);
     setImageFile(null);
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImagePreview("");
     setUploadProgress(0);
     if (imageInputRef.current) imageInputRef.current.value = "";
   }
@@ -88,12 +95,17 @@ function ManageClassroomsPage() {
       equipment: { ...emptyEquipment, ...room.equipment },
     });
     setImageFile(null);
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImagePreview("");
     setUploadProgress(0);
     if (imageInputRef.current) imageInputRef.current.value = "";
   }
 
   function handleImageFileChange(event) {
-    setImageFile(event.target.files?.[0] || null);
+    const file = event.target.files?.[0] || null;
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(file);
+    setImagePreview(file ? URL.createObjectURL(file) : "");
     setUploadProgress(0);
   }
 
@@ -217,8 +229,12 @@ function ManageClassroomsPage() {
         </div>
         <div>
           <label htmlFor="image-file">Classroom image:</label>
-          {form.image && !imageFile && (
-            <img src={form.image} alt="Current classroom" style={{ width: "100%", maxWidth: "220px", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: "10px" }} />
+          {(imagePreview || form.image) && (
+            <img
+              src={imagePreview || form.image}
+              alt={imagePreview ? "Selected classroom" : "Current classroom"}
+              style={{ width: "100%", maxWidth: "220px", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: "10px" }}
+            />
           )}
           <input
             ref={imageInputRef}
