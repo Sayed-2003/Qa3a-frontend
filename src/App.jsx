@@ -23,6 +23,8 @@ import VideoCallsPage from "./pages/VideoCallsPage"
 import VideoRoomPage from "./pages/VideoRoomPage"
 import ClassChatPage from "./pages/ClassChatPage"
 import NotificationsPage from "./pages/NotificationsPage"
+import MyClassesPage from "./pages/MyClassesPage"
+import ManageClassesPage from "./pages/ManageClassesPage"
 import Loading from "./components/Loading"
 import { getUserFromToken, logout } from "./services/authService"
 import { fetchMyNotifications } from "./services/notificationService"
@@ -92,6 +94,14 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/classes"
+          element={
+            <ProtectedRoute user={user}>
+              <MyClassesPage user={user} />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/classrooms" element={isStudent ? <Navigate to="/dashboard" replace /> : <ClassroomsPage />} />
         <Route path="/classrooms/:id" element={isStudent ? <Navigate to="/dashboard" replace /> : <ClassroomDetailsPage user={user} />} />
         <Route
@@ -156,6 +166,14 @@ function App() {
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
               <ManageUsersPage user={user} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/classes"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["admin"]}>
+              <ManageClassesPage />
             </ProtectedRoute>
           }
         />
