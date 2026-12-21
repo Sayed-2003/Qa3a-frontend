@@ -11,6 +11,11 @@
   animation: none;
 }
 
+.auth-aside, .signin-cover {
+  background: radial-gradient(ellipse at 51% 35%, #83c3ff, transparent 57%),
+    linear-gradient(155deg, #164cd9, #326ffa 44%, #102eb4);
+}
+
 .auth-aside {
   position: relative;
   isolation: isolate;
@@ -20,8 +25,6 @@
   padding: clamp(26px, 3vw, 56px);
   overflow: hidden;
   border-radius: 28px;
-  background: radial-gradient(ellipse at 51% 35%, #83c3ff, transparent 57%),
-    linear-gradient(155deg, #164cd9, #326ffa 44%, #102eb4);
 }
 
 .auth-aside::before {
@@ -270,13 +273,39 @@
 }
 
 .auth-content .error { margin: 0; }
+
+.app-shell .auth-content .signin-submit:active:not(:disabled) {
+  transform: translateY(1px) scale(.982);
+  box-shadow: var(--shadow-xs);
+}
+
+.app-shell .auth-content .signin-submit:disabled {
+  opacity: 1;
+  cursor: progress;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(115deg, var(--primary), var(--primary-strong));
+}
+
+.signin-submit:disabled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, #c0ecff32, transparent 70%);
+  animation: signin-pending 1.45s ease-in-out infinite;
+}
+
+@keyframes signin-pending {
+  from { transform: translateX(-75%); }
+  to { transform: translateX(75%); }
+}
 .auth-content .auth-switch { text-align: center; font-size: .91rem; }
 .auth-switch a { font-weight: 650; }
 
 @media (max-width: 850px) {
   .app-shell > .auth-page { display: block; padding: 10px; }
   .auth-aside { border-radius: 20px; padding: 20px; min-height: 116px; justify-content: center; }
-  .auth-scene { position: absolute; top: 5%; right: 1%; width: 43%; min-height: 0; height: 90%; margin: 0; }
+  .auth-scene { position: absolute; top: 5%; inset-inline-end: 1%; width: 43%; min-height: 0; height: 90%; margin: 0; }
   .tour-caption, .tour-controls, .auth-back, .auth-emblem { display: none; }
   .auth-pane { padding: 8px 4vw 24px; }
   .auth-content h1 { font-size: 1.9rem; }

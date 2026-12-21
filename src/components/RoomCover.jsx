@@ -1,3 +1,4 @@
+import { Status } from './Workspace'
 import { useState } from 'react'
 
 function examplePhoto(room) {
@@ -15,7 +16,7 @@ export default function RoomCover({ room, detail = false }) {
   const example = !photo || photo === failedImage
 
   return (
-    <div className={detail ? 'room-banner' : 'room-cover'}>
+    <div className={detail ? 'room-banner' : 'room-cover'} data-room-photo={room._id}>
       <img
         src={example ? examplePhoto(room) : photo}
         alt={detail && !example ? room.name + ' classroom' : ''}
@@ -23,7 +24,7 @@ export default function RoomCover({ room, detail = false }) {
         onError={example ? undefined : () => setFailedImage(photo)}
       />
       {example && <span className="example-photo">Example photo</span>}
-      {!detail && <span className={'badge badge--' + room.status}>{room.status}</span>}
+      {!detail && <Status value={room.status}/>}
     </div>
   )
 }

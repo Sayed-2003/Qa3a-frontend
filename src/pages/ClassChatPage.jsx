@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { localTime } from '../utils/campusTime'
 import toast from "react-hot-toast"
 import { Link, useParams } from "react-router"
 import { createClassChatSocket, fetchClassChatHistory } from "../services/classChatService"
@@ -10,7 +11,7 @@ function getErrorMessage(err, fallback) {
 }
 
 function formatMessageTime(value) {
-  return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  return localTime(value)
 }
 
 function ClassChatPage({ user }) {

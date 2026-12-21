@@ -1,86 +1,95 @@
-import RoomCover from "../components/RoomCover"
-import { loadPageData } from "../utils/requestControl"
-import Loading from "../components/Loading"
-import { CalendarPlus, MapPin, Users } from "lucide-react"
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import AvailabilityCalendar from "../components/AvailabilityCalendar";
-import { getClassroom } from "../services/classroomService";
-import { EQUIPMENT } from "../utils/equipment";
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import {
+  MapPin,
+  Users,
+  Check,
+  Minus,
+  Monitor,
+  Presentation,
+  Projector,
+  Snowflake,
+  SquarePen,
+} from 'lucide-react'
+import { getClassroom } from '../services/classroomService'
+import { loadPageData } from '../utils/requestControl'
+import { directory } from '../utils/directory'
+import { EQUIPMENT } from '../utils/equipment'
+import { Failure, Skeleton, Status } from '../components/Workspace'
+import RoomCover from '../components/RoomCover'
+import AvailabilityCalendar from '../components/AvailabilityCalendar'
 
-function ClassroomDetailsPage({ user }) {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const [classroom, setClassroom] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    return loadPageData(() => getClassroom(id), {
-      onData: setClassroom,
-      setError,
-      fallback: "Unable to load this classroom.",
-    })
-  }, [id])
-
-  function handleBook() {
-    if (!user) {
-      navigate("/sign-in", { state: { from: `/classrooms/${id}` } });
-      return;
-    }
-    navigate(`/classrooms/${id}/book`);
-  }
-
-  if (error) {
-    return (
-      <main>
-        <p className="error">{error}</p>
-        <Link to="/classrooms">Back to classrooms</Link>
-      </main>
-    );
-  }
-
-  if (!classroom) {
-    return (
-      <main>
-        <Loading />
-      </main>
-    );
-  }
-
-  const underMaintenance = classroom.status === "maintenance";
-
-  return (
-    <main className="classroom-details">
-      <Link to="/classrooms">Back to classrooms</Link>
-      <h1>{classroom.name}</h1>
-
-      <RoomCover room={classroom} detail />
-
-      <p>
-        <MapPin size={17} /> {classroom.building}
-        {classroom.floor !== undefined && `, floor ${classroom.floor}`}
-      </p>
-      <p><Users size={17} /> {classroom.capacity} seats</p>
-      <p>Status: <span className={`badge badge--${classroom.status}`}>{classroom.status}</span></p>
-      {classroom.description && <p className="classroom-description">{classroom.description}</p>}
-
-      <h2>Equipment</h2>
-      <ul className="equipment-list">
-        {EQUIPMENT.map(({ key, label }) => (
-          <li key={key} className={classroom.equipment?.[key] ? "is-yes" : "is-no"}>
-            {label}: {classroom.equipment?.[key] ? "Yes" : "No"}
-          </li>
-        ))}
-      </ul>
-
-      <button onClick={handleBook} disabled={underMaintenance}>
-        <CalendarPlus size={18} /> {user ? "Book this classroom" : "Sign in to book"}
-      </button>
-      {underMaintenance && <p>This classroom is under maintenance and cannot be booked.</p>}
-
-      <AvailabilityCalendar classroomId={classroom._id} />
-    </main>
-  );
+const icons = {
+  projector: Projector,
+  computers: Monitor,
+  whiteboard: SquarePen,
+  ac: Snowflake,
+  smartBoard: Presentation,
 }
-
-export default ClassroomDetailsPage;
+export default function ClassroomDetailsPage({ user }) {
+  const { id } = useParams()
+  const [room, setRoom] = useState(() => directory.rooms.find((r) => r._id === id))
+  const [error, setError] = useState('')
+  const [retry, refresh] = useState(0)
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [id])
+  useEffect(
+    () =>
+      loadPageData(() => getClassroom(id), {
+        onData: setRoom,
+        setError,
+        fallback: 'Unable to load this classroom.',
+      }),
+    [id, retry],
+  )
+  return (
+    <main className="room-detail">
+      <Link className="room-back" state={{ directory: true }} to="/classrooms">
+        Back to classrooms
+      </Link>
+      {error ? (
+        <Failure message={error} retry={() => refresh(retry + 1)} />
+      ) : room?._id !== id ? (
+        <Skeleton type="detail" count={2} />
+      ) : (
+        <div className="room-columns">
+          <section>
+            <RoomCover room={room} detail />
+            <div className="section-line">
+              <h1>{room.name}</h1>
+              <Status value={room.status} />
+            </div>
+            <div className="room-facts">
+              <span>
+                <MapPin />
+                {room.building}
+                {room.floor != null && ' · Floor ' + room.floor}
+              </span>
+              <span>
+                <Users />
+                {room.capacity} seats
+              </span>
+            </div>
+            <p>{room.description}</p>
+            <h2>Equipment</h2>
+            <ul className="facilities">
+              {EQUIPMENT.map(({ key, label }) => {
+                const Icon = icons[key],
+                  available = room.equipment?.[key]
+                return (
+                  <li key={key}>
+                    <Icon />
+                    {label}
+                    {available ? <Check aria-label="Included" /> : <Minus aria-label="Unavailable" />}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+          <AvailabilityCalendar key={id} room={room} user={user} />
+        </div>
+      )}
+    </main>
+  )
+}

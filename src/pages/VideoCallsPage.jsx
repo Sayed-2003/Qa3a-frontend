@@ -1,11 +1,15 @@
 import { useState, useEffect, useRef } from 'react'
+import { Video, RefreshCw, Users, Monitor, Plus } from 'lucide-react'
+import { Empty, Failure, Skeleton, Illustration } from '../components/Workspace'
+import { localTime } from '../utils/campusTime'
 import { useNavigate } from 'react-router'
 import { fetchActiveCalls, createNewCall } from '../services/callService'
 import { getClassrooms } from '../services/classroomService'
 import { CALL_REFRESH_MS, loadPageData, refreshWhenVisible } from '../utils/requestControl'
 
-function VideoCallsPage({ user, classId }) {
-  const [calls, setCalls] = useState([])
+export default function VideoCallsPage({ user, classId }) {
+  const [calls, setCalls] = useState(null)
+  const [creating, setCreating] = useState(false)
   const [classrooms, setClassrooms] = useState([])
   const [formData, setFormData] = useState({ title: '', classroom: '' })
   const [error, setError] = useState('')
@@ -16,21 +20,24 @@ function VideoCallsPage({ user, classId }) {
   const navigate = useNavigate()
 
   useEffect(() => {
-    const calls = refreshWhenVisible(() => {
-      setRefreshing(true)
-      return fetchActiveCalls(classId)
-    }, {
-      interval: CALL_REFRESH_MS,
-      onData: (data) => {
-        setCalls(data)
-        setCallError('')
-        setRefreshing(false)
+    const calls = refreshWhenVisible(
+      () => {
+        setRefreshing(true)
+        return fetchActiveCalls(classId)
       },
-      onError: (err) => {
-        setCallError(err.response?.data?.message || 'Could not load the calls')
-        setRefreshing(false)
+      {
+        interval: CALL_REFRESH_MS,
+        onData: (data) => {
+          setCalls(data)
+          setCallError('')
+          setRefreshing(false)
+        },
+        onError: (err) => {
+          setCallError(err.response?.data?.message || 'Could not load the calls')
+          setRefreshing(false)
+        },
       },
-    })
+    )
     poll.current = calls
     return calls.stop
   }, [classId])
@@ -50,65 +57,110 @@ function VideoCallsPage({ user, classId }) {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (creating) return
+    setCreating(true)
+    setError('')
     try {
       const createdCall = await createNewCall({ ...formData, classId })
-      navigate(`/calls/${createdCall.roomId}`, { state: { classId } })
+      navigate('/calls/' + createdCall.roomId, { state: { call: createdCall, classId } })
     } catch (err) {
+      setCreating(false)
       setError(err.response?.data?.message || 'Could not start the call')
     }
   }
 
   return (
-    <div>
-      {(error || roomError) && <p className='error'>{error || roomError}</p>}
-
+    <section className="calls-hub" aria-label="Video calls">
       {user.role === 'instructor' && (
-        <form className='call-form' onSubmit={handleSubmit}>
-          <h2>Start a call with your students</h2>
-          <label htmlFor='title'>Title: </label>
-          <input
-            type='text'
-            name='title'
-            id='title'
-            placeholder='Web Dev - Lecture 5'
-            onChange={handleChange}
-            value={formData.title}
-          />
-          <br />
-          <label htmlFor='classroom'>Classroom: </label>
-          <select
-            name='classroom'
-            id='classroom'
-            onChange={handleChange}
-            value={formData.classroom}
-          >
-            <option value=''>Online only</option>
-            {classrooms.map((oneClassroom) => (
-              <option key={oneClassroom._id} value={oneClassroom._id}>{oneClassroom.name}</option>
-            ))}
-          </select>
-          <br />
-          <button>Start Call</button>
+        <form onSubmit={handleSubmit} className="sheet start-class">
+          <Illustration name="video" />
+          <h2>Start a class</h2>
+          <p>Choose a classroom or teach online. You can check your devices before joining.</p>
+          <label>
+            Meeting title
+            <input
+              name="title"
+              id="title"
+              value={formData.title}
+              onChange={handleChange}
+              placeholder="e.g. Digital design · Lecture 5"
+            />
+          </label>
+          <label>
+            Classroom
+            <select name="classroom" id="classroom" value={formData.classroom} onChange={handleChange}>
+              <option value="">Online only</option>
+              {classrooms.map((r) => (
+                <option key={r._id} value={r._id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" disabled={creating}>
+            <Plus size={18} />
+            {creating ? 'Starting…' : 'Start class'}
+          </button>
+          {(error || roomError) && (
+            <p className="error" role="alert">
+              {error || roomError}
+            </p>
+          )}
         </form>
       )}
-
-      <div className="workspace-heading">
-        <h2>Live calls</h2>
+      <div className="section-line">
+        <h2>Live classes</h2>
         <button type="button" disabled={refreshing} onClick={() => poll.current?.refresh()}>
-          {refreshing ? 'Refreshing...' : 'Refresh calls'}
+          <RefreshCw size={17} className={refreshing ? 'spinner' : ''} />
+          Refresh
         </button>
       </div>
-      {callError && callError !== roomError && <p role="status">{callError}</p>}
-      {!refreshing && !callError && calls.length === 0 && <p>No calls right now.</p>}
-      {calls.map((oneCall) => (
-        <div key={oneCall.roomId} className='call-card'>
-          <b>{oneCall.title}</b> by {oneCall.instructorName}
-          {oneCall.classroomName && ` in ${oneCall.classroomName}`} ({oneCall.participantsCount} in the call) {' '}
-          <button onClick={() => navigate(`/calls/${oneCall.roomId}`, { state: { classId } })}>Join</button>
+      {callError ? (
+        <Failure message={callError} retry={() => poll.current?.refresh()} />
+      ) : !calls ? (
+        <Skeleton count={2} />
+      ) : calls.length === 0 ? (
+        <Empty icon="video" title="No live classes right now">
+          {user.role === 'instructor'
+            ? 'Start a class when you’re ready to teach.'
+            : 'Classes appear here when your instructor starts a call.'}
+        </Empty>
+      ) : (
+        <div className="live-list">
+          {calls.map((call) => (
+            <article className="sheet" key={call.roomId}>
+              <div className="call-symbol">
+                <Video size={24} />
+              </div>
+              <div>
+                <span className="live-dot">{call.participantsCount ? 'Live' : 'Room open'}</span>
+                <h3>{call.title}</h3>
+                <p>
+                  {call.instructorName} · {call.classroomName || 'Online only'}
+                </p>
+                <div className="actions">
+                  {call.createdAt && (
+                    <span>
+                      <Monitor size={16} /> {localTime(call.createdAt)}
+                    </span>
+                  )}
+                  {call.participantsCount != null && (
+                    <span>
+                      <Users size={16} /> {call.participantsCount} in call
+                    </span>
+                  )}
+                </div>
+              </div>
+              <button
+                className="btn-primary"
+                onClick={() => navigate('/calls/' + call.roomId, { state: { call, classId } })}
+              >
+                Join class
+              </button>
+            </article>
+          ))}
         </div>
-      ))}
-    </div>
+      )}
+    </section>
   )
 }
-
-export default VideoCallsPage

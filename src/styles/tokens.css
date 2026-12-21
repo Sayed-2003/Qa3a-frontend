@@ -35,8 +35,35 @@
   --muted: #596982;
 
   --primary: var(--brand-600);
-  --primary-hover: var(--brand-500);
+  --primary-hover: #1644cc;
   --primary-strong: var(--brand-700);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --page-edge: clamp(var(--space-4), 3vw, var(--space-12));
+  --gap: clamp(var(--space-4), 2vw, var(--space-6));
+  --title: clamp(1.875rem, 2.5vw, 2.25rem);
+  --heading: clamp(1.25rem, 1.6vw, 1.5rem);
+  --medium: 550;
+  --bold: 700;
+  --tap: 100ms;
+  --control: 160ms;
+  --hover: 200ms;
+  --enter: 280ms;
+  --shared: 420ms;
+  --ease-standard: cubic-bezier(.2,0,0,1);
+  --ease-exit: cubic-bezier(.4,0,1,1);
+  --ease-emphasis: cubic-bezier(.65,0,.35,1);
+  --nav-layer: 25;
+  --menu-layer: 30;
+  --cinematic: 10000;
   --primary-soft: var(--brand-50);
   --primary-ring: var(--brand-100);
   --primary-contrast: #ffffff;
@@ -46,11 +73,11 @@
   --grid-lines: linear-gradient(to right, rgb(255 255 255 / 5%) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 5%) 1px, transparent 1px);
   --gradient-soft: linear-gradient(135deg, var(--brand-50) 0%, #e9f6ff 100%);
 
-  --success: #047857;
+  --success: #08734f;
   --success-soft: #ecfdf5;
-  --warning: #b45309;
+  --warning: #914c00;
   --warning-soft: #fffbeb;
-  --danger: #e11d48;
+  --danger: #b7213c;
   --danger-hover: #be123c;
   --danger-soft: #fff1f2;
   --info: var(--brand-700);
@@ -62,17 +89,18 @@
 
   --radius-sm: 8px;
   --radius: 12px;
-  --radius-lg: 16px;
+  --radius-lg: 18px;
   --radius-xl: 24px;
 
   --shadow-xs: 0 1px 2px rgb(15 23 42 / 5%);
   --shadow-sm: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 16px -4px rgb(15 23 42 / 8%);
-  --shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 16px -4px rgb(15 23 42 / 8%);
+  --shadow: var(--shadow-sm);
+  --shadow-md: 0 3px 6px -3px rgb(15 34 78 / 6%), 0 12px 28px -10px rgb(15 34 78 / 16%);
   --shadow-lg: 0 2px 4px rgb(15 23 42 / 4%), 0 16px 40px -12px rgb(15 23 42 / 18%);
   --shadow-primary: 0 5px 14px -5px rgb(22 78 229 / 38%);
 
-  --sidebar-width: 288px;
-  --content-width: 1280px;
+  --sidebar-width: 264px;
+  --content-width: 1440px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   color-scheme: light;

@@ -17,7 +17,9 @@ function getUserFromToken(){
     if (!token) return null
 
     try {
-        const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+        // atob returns bytes. Decode the JSON as UTF-8 so Arabic names survive a refresh.
+        const bytes = atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+        const payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(bytes, c => c.charCodeAt(0))))
         if (!payload.exp || payload.exp * 1000 <= Date.now()) {
             logout()
             return null

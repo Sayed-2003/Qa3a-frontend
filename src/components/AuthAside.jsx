@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const slides = [
   {
-    image: '/classroom.png',
+    image: '/classroom.webp',
     title: 'Find your classroom',
     detail: 'Explore campus spaces by building, seating capacity, and equipment.',
   },
@@ -39,7 +39,14 @@ export default function AuthAside() {
           <p>{current.detail}</p>
         </div>
       </div>
-      <div className="tour-controls">
+      <div className="tour-controls" role="group" aria-label="Campus guide" onKeyDown={event => {
+          if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+          event.preventDefault()
+          const forward = (event.key === 'ArrowRight') !== event.currentTarget.matches(':dir(rtl)')
+          const next = (index + (forward ? 1 : -1) + slides.length) % slides.length
+          setIndex(next)
+          event.currentTarget.querySelectorAll('.tour-dot')[next].focus()
+        }}>
         <button type="button" aria-label="Previous tip" onClick={() => setIndex((index + slides.length - 1) % slides.length)}>
           <ChevronLeft size={19} />
         </button>

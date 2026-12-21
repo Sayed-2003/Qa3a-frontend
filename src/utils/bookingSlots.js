@@ -1,11 +1,5 @@
-export function weeklyDates(date, weeks) {
-  const day = new Date(date);
-  return Array.from({ length: weeks }, () => {
-    const value = day.toISOString().slice(0, 10);
-    day.setUTCDate(day.getUTCDate() + 7);
-    return value;
-  });
-}
+import { minutes } from './bookingTime.js'
+export { weeklyDates } from './bookingTime.js'
 
 // Each weekly occurrence must fit inside a single uninterrupted free period.
 export function commonSlots(days) {
@@ -28,4 +22,18 @@ export function timeOptions({ startTime, endTime }) {
     options.push(time);
   }
   return [...options, endTime];
+}
+
+// The calendar can supply exact minutes between the regular quarter-hour options.
+export function bookingOptions(slots, earliest, startTime, endTime) {
+  const starts = slots.flatMap((slot) => timeOptions(slot).slice(0, -1))
+    .filter((time) => minutes(time) >= earliest)
+  const selected = slots.find((slot) => slot.startTime <= startTime && startTime < slot.endTime)
+  if (!selected || !(minutes(startTime) >= earliest)) return { starts, ends: [] }
+  if (!starts.includes(startTime)) starts.push(startTime)
+  const ends = timeOptions(selected).filter((time) => time > startTime)
+  if (startTime < endTime && endTime <= selected.endTime && Number.isFinite(minutes(endTime)) && !ends.includes(endTime)) {
+    ends.push(endTime)
+  }
+  return { starts: starts.sort(), ends: ends.sort() }
 }
