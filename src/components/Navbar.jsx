@@ -8,7 +8,6 @@ import {
   Bell,
   CalendarCheck,
   UserCheck,
-  Video,
   ClipboardList,
   ShieldCheck,
   Building2,
@@ -63,9 +62,6 @@ function Navbar({ user, handleLogout, unreadCount }) {
           )}
           {['student', 'instructor'].includes(user.role) && (
             <NavLink to='/attendance/me' end><UserCheck size={18} />My Attendance</NavLink>
-          )}
-          {['student', 'instructor'].includes(user.role) && (
-            <NavLink to='/calls'><Video size={18} />Video Calls</NavLink>
           )}
           {['instructor', 'admin'].includes(user.role) && (
             <NavLink to='/attendance' end><ClipboardList size={18} />Attendance</NavLink>

@@ -27,7 +27,7 @@ export default function Homepage({ user }) {
               <p>Scan the classroom QR code to check in, review your attendance, or join a video call.</p>
               <div className="campus-actions">
                 <Link to="/attendance/me" className="btn btn-primary">My Attendance <ArrowRight size={19} /></Link>
-                <Link to="/calls" className="btn">Video Calls</Link>
+                <Link to="/classes" className="btn">My Classes</Link>
               </div>
             </>
           ) : (

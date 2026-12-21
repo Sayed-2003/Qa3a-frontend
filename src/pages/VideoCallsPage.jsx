@@ -4,7 +4,7 @@ import { fetchActiveCalls, createNewCall } from '../services/callService'
 import { getClassrooms } from '../services/classroomService'
 import { CALL_REFRESH_MS, loadPageData, refreshWhenVisible } from '../utils/requestControl'
 
-function VideoCallsPage({ user }) {
+function VideoCallsPage({ user, classId }) {
   const [calls, setCalls] = useState([])
   const [classrooms, setClassrooms] = useState([])
   const [formData, setFormData] = useState({ title: '', classroom: '' })
@@ -18,7 +18,7 @@ function VideoCallsPage({ user }) {
   useEffect(() => {
     const calls = refreshWhenVisible(() => {
       setRefreshing(true)
-      return fetchActiveCalls()
+      return fetchActiveCalls(classId)
     }, {
       interval: CALL_REFRESH_MS,
       onData: (data) => {
@@ -33,7 +33,7 @@ function VideoCallsPage({ user }) {
     })
     poll.current = calls
     return calls.stop
-  }, [])
+  }, [classId])
 
   useEffect(() => {
     if (user.role !== 'instructor') return
@@ -51,8 +51,8 @@ function VideoCallsPage({ user }) {
   async function handleSubmit(event) {
     event.preventDefault()
     try {
-      const createdCall = await createNewCall(formData)
-      navigate(`/calls/${createdCall.roomId}`)
+      const createdCall = await createNewCall({ ...formData, classId })
+      navigate(`/calls/${createdCall.roomId}`, { state: { classId } })
     } catch (err) {
       setError(err.response?.data?.message || 'Could not start the call')
     }
@@ -60,7 +60,6 @@ function VideoCallsPage({ user }) {
 
   return (
     <div>
-      <h1>Video Calls</h1>
       {(error || roomError) && <p className='error'>{error || roomError}</p>}
 
       {user.role === 'instructor' && (
@@ -105,7 +104,7 @@ function VideoCallsPage({ user }) {
         <div key={oneCall.roomId} className='call-card'>
           <b>{oneCall.title}</b> by {oneCall.instructorName}
           {oneCall.classroomName && ` in ${oneCall.classroomName}`} ({oneCall.participantsCount} in the call) {' '}
-          <button onClick={() => navigate(`/calls/${oneCall.roomId}`)}>Join</button>
+          <button onClick={() => navigate(`/calls/${oneCall.roomId}`, { state: { classId } })}>Join</button>
         </div>
       ))}
     </div>

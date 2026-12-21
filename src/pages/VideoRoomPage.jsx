@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router'
+import { useParams, useNavigate, useLocation } from 'react-router'
 import { connectSocket } from '../services/callService'
 import VideoTile from '../components/VideoTile'
 import VideoCallChat from '../components/VideoCallChat'
@@ -18,6 +18,8 @@ function findVideoTransceiver(peer) {
 }
 
 function VideoRoomPage({ user }) {
+  const classId = useLocation().state?.classId
+  const back = classId ? `/classes/${classId}` : '/classes'
   const { roomId } = useParams()
   const navigate = useNavigate()
 
@@ -196,7 +198,7 @@ function VideoRoomPage({ user }) {
 
       socket.on('call-ended', () => {
         alert('The instructor ended the call.')
-        navigate('/calls')
+        navigate(back)
       })
 
       socket.on('connect', () => {
@@ -234,7 +236,7 @@ function VideoRoomPage({ user }) {
       if (socketRef.current) socketRef.current.disconnect()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomId, mediaMode])
+  }, [roomId, mediaMode, back])
 
   function handleToggleMic() {
     streamRef.current.getAudioTracks().forEach((track) => (track.enabled = !micOn))
@@ -288,7 +290,7 @@ function VideoRoomPage({ user }) {
 
   function handleLeave() {
     if (user.role === 'instructor' && !window.confirm('Leaving will end the call for all students. Continue?')) return
-    navigate('/calls')
+    navigate(back)
   }
 
   if (error) {
@@ -296,7 +298,7 @@ function VideoRoomPage({ user }) {
       <div>
         <h1>Video Call</h1>
         <p className='error'>{error}</p>
-        <button onClick={() => navigate('/calls')}>Back to calls</button>
+        <button onClick={() => navigate(back)}>Back to classes</button>
       </div>
     )
   }
@@ -308,7 +310,7 @@ function VideoRoomPage({ user }) {
         <p>Choose how to join. You can listen, watch, and chat even without a camera or microphone.</p>
         <button type='button' onClick={() => setMediaMode('available')}>Join with available devices</button>{' '}
         <button type='button' onClick={() => setMediaMode('none')}>Join without camera or microphone</button>{' '}
-        <button type='button' onClick={() => navigate('/calls')}>Back to calls</button>
+        <button type='button' onClick={() => navigate(back)}>Back to classes</button>
       </main>
     )
   }
