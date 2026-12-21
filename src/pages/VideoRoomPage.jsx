@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router'
+import { useParams, useNavigate, useLocation } from 'react-router'
 import { connectSocket } from '../services/callService'
 import VideoTile from '../components/VideoTile'
 import VideoCallChat from '../components/VideoCallChat'
@@ -61,6 +61,8 @@ function findVideoTransceiver(peer) {
 }
 
 function VideoRoomPage({ user }) {
+  const classId = useLocation().state?.classId
+  const back = classId ? '/classes/' + classId : '/classes'
   const { roomId } = useParams()
   const navigate = useNavigate()
 
@@ -292,7 +294,7 @@ function VideoRoomPage({ user }) {
 
       socket.on('call-ended', () => {
         toast('The instructor ended the class.')
-        navigate('/calls')
+        navigate(back)
       })
 
       socket.on('connect', () => {
@@ -338,7 +340,7 @@ function VideoRoomPage({ user }) {
       socketRef.current?.disconnect()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomId, mediaMode])
+  }, [roomId, mediaMode, back])
 
   function handleToggleMic() {
     streamRef.current.getAudioTracks().forEach((track) => (track.enabled = !micOn))
@@ -400,7 +402,7 @@ function VideoRoomPage({ user }) {
     }
   }
 
-  if (!mediaMode) return <PreJoin user={user} roomId={roomId} join={setMediaMode} />
+  if (!mediaMode) return <PreJoin user={user} roomId={roomId} back={back} join={setMediaMode} />
 
   const info = room || mediaMode.room
   const host = !!room && user.role === 'instructor' && info?.instructorName === user.username
@@ -595,7 +597,7 @@ function VideoRoomPage({ user }) {
           icon={PhoneOff}
           className="end-call"
           label={host ? 'End class' : 'Leave'}
-          onClick={() => (host ? setConfirm(true) : navigate('/calls'))}
+          onClick={() => (host ? setConfirm(true) : navigate(back))}
         >
           <span>{host ? 'End class' : 'Leave'}</span>
         </Control>
@@ -605,7 +607,7 @@ function VideoRoomPage({ user }) {
           <p>Leaving as the host will disconnect everyone in this class.</p>
           <div className="actions">
             <button onClick={() => setConfirm(false)}>Stay</button>
-            <button className="btn-danger" onClick={() => navigate('/calls')}>
+            <button className="btn-danger" onClick={() => navigate(back)}>
               End class
             </button>
           </div>

@@ -98,8 +98,8 @@ export default function Homepage({ user }) {
                 <Link to="/attendance/me" className="btn btn-primary">
                   My Attendance <ArrowRight size={19} />
                 </Link>
-                <Link to="/calls" className="btn">
-                  Video Calls
+                <Link to="/classes" className="btn">
+                  My Classes
                 </Link>
               </div>
             </>

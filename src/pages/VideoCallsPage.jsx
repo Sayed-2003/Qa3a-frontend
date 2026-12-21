@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { Video, RefreshCw, Users, Monitor, Plus } from 'lucide-react'
-import { Empty, Failure, PageHeader, Skeleton, Illustration } from '../components/Workspace'
+import { Empty, Failure, Skeleton, Illustration } from '../components/Workspace'
 import { localTime } from '../utils/campusTime'
 import { useNavigate } from 'react-router'
 import { fetchActiveCalls, createNewCall } from '../services/callService'
 import { getClassrooms } from '../services/classroomService'
 import { CALL_REFRESH_MS, loadPageData, refreshWhenVisible } from '../utils/requestControl'
 
-export default function VideoCallsPage({ user }) {
+export default function VideoCallsPage({ user, classId }) {
   const [calls, setCalls] = useState(null)
   const [creating, setCreating] = useState(false)
   const [classrooms, setClassrooms] = useState([])
@@ -23,7 +23,7 @@ export default function VideoCallsPage({ user }) {
     const calls = refreshWhenVisible(
       () => {
         setRefreshing(true)
-        return fetchActiveCalls()
+        return fetchActiveCalls(classId)
       },
       {
         interval: CALL_REFRESH_MS,
@@ -40,7 +40,7 @@ export default function VideoCallsPage({ user }) {
     )
     poll.current = calls
     return calls.stop
-  }, [])
+  }, [classId])
 
   useEffect(() => {
     if (user.role !== 'instructor') return
@@ -61,8 +61,8 @@ export default function VideoCallsPage({ user }) {
     setCreating(true)
     setError('')
     try {
-      const createdCall = await createNewCall(formData)
-      navigate('/calls/' + createdCall.roomId, { state: { call: createdCall } })
+      const createdCall = await createNewCall({ ...formData, classId })
+      navigate('/calls/' + createdCall.roomId, { state: { call: createdCall, classId } })
     } catch (err) {
       setCreating(false)
       setError(err.response?.data?.message || 'Could not start the call')
@@ -70,8 +70,7 @@ export default function VideoCallsPage({ user }) {
   }
 
   return (
-    <main className="calls-hub">
-      <PageHeader title="Video Calls" description="Meet your class online or connect a teaching space." />
+    <section className="calls-hub" aria-label="Video calls">
       {user.role === 'instructor' && (
         <form onSubmit={handleSubmit} className="sheet start-class">
           <Illustration name="video" />
@@ -154,7 +153,7 @@ export default function VideoCallsPage({ user }) {
               </div>
               <button
                 className="btn-primary"
-                onClick={() => navigate('/calls/' + call.roomId, { state: { call } })}
+                onClick={() => navigate('/calls/' + call.roomId, { state: { call, classId } })}
               >
                 Join class
               </button>
@@ -162,6 +161,6 @@ export default function VideoCallsPage({ user }) {
           ))}
         </div>
       )}
-    </main>
+    </section>
   )
 }

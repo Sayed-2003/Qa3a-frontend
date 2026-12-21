@@ -7,7 +7,7 @@ import {
   Bell,
   CalendarCheck,
   UserCheck,
-  Video,
+  BookOpen,
   ClipboardList,
   ShieldCheck,
   Building2,
@@ -46,7 +46,7 @@ function Links({ user, unreadCount, close }) {
     [
       instructor ? 'Teaching' : 'Classes',
       [
-        !admin && ['/calls', Video, 'Video Calls'],
+        ['/classes', BookOpen, 'My Classes'],
         !admin && ['/attendance/me', UserCheck, 'My Attendance'],
         (instructor || admin) && ['/attendance', ClipboardList, 'Attendance Records'],
       ],
@@ -59,6 +59,7 @@ function Links({ user, unreadCount, close }) {
             ['/admin/bookings', ShieldCheck, 'Booking Approvals'],
             ['/admin/classrooms', Building2, 'Manage Classrooms'],
             ['/admin/users', Users, 'Manage Users'],
+            ['/admin/classes', BookOpen, 'Manage Classes'],
             ['/admin/analytics', ChartColumn, 'Analytics'],
           ]
         : [],

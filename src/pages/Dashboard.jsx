@@ -8,7 +8,7 @@ import {
   CalendarCheck,
   CalendarDays,
   Hourglass,
-  Video,
+  BookOpen,
   ClipboardList,
   DoorOpen,
   Clock3,
@@ -30,7 +30,7 @@ function formatBooking(oneBooking) {
 const shortcuts = [
   ['/classrooms', DoorOpen, 'Book a classroom'],
   ['/my-bookings', CalendarDays, 'My bookings'],
-  ['/calls', Video, 'Start a video call'],
+  ['/classes', BookOpen, 'My Classes'],
   ['/attendance', ClipboardList, 'Attendance records'],
   ['/attendance/me', CalendarCheck, 'My attendance'],
 ]
@@ -252,6 +252,7 @@ function AdminDashboard({ unreadCount }) {
         <Link to="/admin/bookings">Booking approvals</Link>
         <Link to="/admin/classrooms">Manage classrooms</Link>
         <Link to="/admin/users">Manage users</Link>
+        <Link to="/admin/classes">Manage classes</Link>
         <Link to="/attendance">Attendance</Link>
         <Link to="/admin/analytics">Analytics</Link>
       </p>
@@ -302,11 +303,11 @@ function Dashboard({ user, unreadCount }) {
             <h3>Unread notifications</h3>
             <p className="dashboard-number">{unreadCount}</p>
           </Link>
-          <Link className="dashboard-card" to="/calls">
+          <Link className="dashboard-card" to="/classes">
             <span className="stat-icon">
-              <ArrowRight size={20} />
+              <BookOpen size={20} />
             </span>
-            <h3>Video calls</h3>
+            <h3>My Classes</h3>
           </Link>
         </div>
       )}

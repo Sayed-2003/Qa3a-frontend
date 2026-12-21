@@ -12,8 +12,9 @@ const notices = {
   OverconstrainedError: 'That device is no longer available.',
 }
 
-export default function PreJoin({ user, roomId, join }) {
+export default function PreJoin({ user, roomId, back, join }) {
   const location = useLocation()
+  const classId = location.state?.classId
   const [room, setRoom] = useState(location.state?.call)
   const [error, setError] = useState('')
   const [pending, setPending] = useState('')
@@ -25,12 +26,12 @@ export default function PreJoin({ user, roomId, join }) {
 
   useEffect(() => {
     if (room) return
-    return loadPageData(fetchActiveCalls, {
+    return loadPageData(() => fetchActiveCalls(classId), {
       onData: (calls) => setRoom(calls.find((c) => c.roomId === roomId)),
       setError,
       fallback: 'Unable to look up the meeting. You can still try to join.',
     })
-  }, [room, roomId])
+  }, [room, roomId, classId])
   useEffect(
     () => () => {
       request.current++
@@ -99,7 +100,7 @@ export default function PreJoin({ user, roomId, join }) {
   const mic = stream?.getAudioTracks()[0]
   return (
     <main className="prejoin">
-      <Link to="/calls">Back to video calls</Link>
+      <Link to={back}>{classId ? 'Back to class' : 'My Classes'}</Link>
       <div className="lobby">
         <section>
           <div className="preview-frame">

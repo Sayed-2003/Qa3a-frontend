@@ -23,15 +23,16 @@ import AttendancePage from "./pages/AttendancePage"
 import ClassroomQrPage from "./pages/ClassroomQrPage"
 import CheckInPage from "./pages/CheckInPage"
 import SessionAttendancePage from "./pages/SessionAttendancePage"
-import VideoCallsPage from "./pages/VideoCallsPage"
-
 import ClassChatPage from "./pages/ClassChatPage"
 import NotificationsPage from "./pages/NotificationsPage"
+import MyClassesPage from "./pages/MyClassesPage"
+import ManageClassesPage from "./pages/ManageClassesPage"
 import Loading from "./components/Loading"
 import { getUserFromToken, logout } from "./services/authService"
 import { fetchMyNotifications } from "./services/notificationService"
 import { NOTIFICATION_REFRESH_MS, refreshWhenVisible } from "./utils/requestControl"
 
+const ClassPage = lazy(() => import("./pages/ClassPage"))
 const VideoRoomPage = lazy(() => import("./pages/VideoRoomPage"))
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"))
 
@@ -123,6 +124,14 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/classes"
+          element={
+            <ProtectedRoute user={user}>
+              <MyClassesPage user={user} />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/classrooms" element={isStudent ? <Navigate to="/dashboard" replace /> : <ClassroomsPage />} />
         <Route path="/classrooms/:id" element={isStudent ? <Navigate to="/dashboard" replace /> : <ClassroomDetailsPage user={user} />} />
         <Route
@@ -191,6 +200,14 @@ function App() {
           }
         />
         <Route
+          path="/admin/classes"
+          element={
+            <ProtectedRoute user={user} allowedRoles={["admin"]}>
+              <ManageClassesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/bookings"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
@@ -215,13 +232,14 @@ function App() {
           }
         />
         <Route
-          path="/calls"
+          path="/classes/:classId"
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
-              <VideoCallsPage user={user} />
+              <Suspense fallback={<Loading />}><ClassPage key={location.pathname} user={user} /></Suspense>
             </ProtectedRoute>
           }
         />
+        <Route path="/calls" element={<Navigate to="/classes" replace />} />
         <Route
           path="/calls/:roomId"
           element={

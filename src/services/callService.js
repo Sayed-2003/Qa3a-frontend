@@ -1,8 +1,8 @@
 import { io } from 'socket.io-client'
 import api from './api'
 
-async function fetchActiveCalls() {
-    const response = await api.get('/calls')
+async function fetchActiveCalls(classId) {
+    const response = await api.get('/calls', { params: { classId } })
     return response.data
 }
 

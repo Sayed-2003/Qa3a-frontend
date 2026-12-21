@@ -194,7 +194,7 @@
 .rail-links a:hover svg {transform:translateY(-1px) scale(1.08)}
 .rail-links a[href="/classrooms"]:hover svg {transform:perspective(80px) rotateY(-22deg)}
 .rail-links a[href="/dashboard"]:hover svg {transform:rotate(6deg)}
-.rail-links a[href="/calls"]:hover svg {fill:#bfe9ff55}
+.rail-links a[href="/classes"]:hover svg {fill:#bfe9ff55}
 .rail-links b {margin-inline-start:auto; background:#d8f3ff; color:#133b98; font-size:.775rem; min-width:22px; text-align:center; border-radius:20px; padding:1px 5px}
 .rail-user {border-top:1px solid #c4ddff28; margin-top:12px; padding-top:16px}
 .rail-user div {display:grid; min-width:0; flex:1}

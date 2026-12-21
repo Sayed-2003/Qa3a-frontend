@@ -7,6 +7,7 @@ import { createBooking } from '../services/bookingService'
 import { createNewWaitlistEntry } from '../services/waitlistService'
 import { TIME_ZONE_LABEL, campusToday, campusNow, campusTimestamp } from '../utils/campusTime'
 import { rangeError, CONFLICT } from '../utils/bookingTime'
+import { bookingOptions } from '../utils/bookingSlots'
 import { useSchedule } from '../utils/useSchedule'
 import { loadPageData } from '../utils/requestControl'
 import { Failure, PageHeader, Skeleton } from '../components/Workspace'
@@ -57,7 +58,6 @@ export default function BookClassroomPage() {
   const [result, setResult] = useState(null)
   const [saving, setSaving] = useState(false)
   const [attempted, setAttempted] = useState(false)
-  const [slotTaken, setSlotTaken] = useState(false)
   const lock = useRef(false)
   const [form, setForm] = useState({
     date: params.get('date') || campusToday(),
@@ -67,7 +67,11 @@ export default function BookClassroomPage() {
     attendees: '',
     repeatWeeks: '1',
   })
-  const { data, earliest, error: hoursError, retry: check } = useSchedule(id, form.date)
+  const { date, startTime, endTime, purpose, attendees, repeatWeeks } = form
+  const canCheck = date && date >= campusToday() && room?.status !== 'maintenance'
+  const { data, earliest, error: hoursError, retry: check } = useSchedule(
+    id, canCheck ? date : '', Number(repeatWeeks),
+  )
   useEffect(
     () =>
       loadPageData(() => getClassroom(id), {
@@ -96,7 +100,8 @@ export default function BookClassroomPage() {
         <Receipt room={room} status={result.status} form={form} />
       </main>
     )
-  const { date, startTime, endTime, purpose, attendees, repeatWeeks } = form
+  const maintenance = room.status === 'maintenance' || data?.classroom.status === 'maintenance'
+  const { starts, ends } = bookingOptions(data?.freeSlots || [], earliest, startTime, endTime)
   const invalid = {
     date: !date || date < campusToday() ? 'Select today or a future date.' : '',
     startTime:
@@ -111,23 +116,32 @@ export default function BookClassroomPage() {
         : 'Enter 1 to ' + room.capacity + ' attendees.',
   }
   const waitOnly = invalid.endTime === CONFLICT && repeatWeeks === '1'
+  const canSubmit = room.status === 'active' && data?.classroom.status === 'active' &&
+    !invalid.date && !invalid.startTime &&
+    (waitOnly || (!invalid.endTime && ends.includes(endTime)))
   function change(e) {
-    setForm({ ...form, [e.target.name]: e.target.value })
+    const { name, value } = e.target
+    const next = { ...form, [name]: value }
+    if (name === 'date' || name === 'repeatWeeks') {
+      next.startTime = ''
+      next.endTime = ''
+    }
+    if (name === 'startTime') next.endTime = ''
+    setForm(next)
     setError('')
-    setSlotTaken(false)
   }
-  async function submit(event, waiting = false) {
+  async function submit(event) {
     event.preventDefault()
-    if (lock.current) return
+    if (lock.current || !canSubmit) return
     setAttempted(true)
-    const field = Object.keys(invalid).find((k) => invalid[k] && !(waiting && waitOnly && k === 'endTime'))
+    const field = Object.keys(invalid).find((k) => invalid[k] && !(waitOnly && k === 'endTime'))
     if (field) return document.getElementById(field)?.focus()
     lock.current = true
     setSaving(true)
     setError('')
     const body = { classroom: id, date, startTime, endTime, purpose: purpose.trim(), attendees: +attendees }
     try {
-      if (waiting) {
+      if (waitOnly) {
         const entry = await createNewWaitlistEntry(body)
         toast.success('You are number ' + entry.position + ' on the waitlist.')
         navigate('/my-bookings')
@@ -138,19 +152,20 @@ export default function BookClassroomPage() {
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Could not submit. Try again.')
-      if (!waiting)
-        setSlotTaken(err.response?.status === 409 && !!err.response.data?.conflict && repeatWeeks === '1')
+      if (!waitOnly && err.response?.status === 409) {
+        // Keep a contested one-time slot so the refreshed schedule can offer the waitlist.
+        if (repeatWeeks !== '1' || !err.response.data?.conflict) {
+          setForm({ ...form, startTime: '', endTime: '' })
+        }
+        check()
+      }
     } finally {
       setSaving(false)
       lock.current = false
     }
   }
   function field(name, label, type, extra = {}) {
-    const issue =
-      (attempted ||
-        (name === 'attendees' && attendees) ||
-        (name === 'endTime' && startTime && endTime && data)) &&
-      invalid[name]
+    const issue = (attempted || (name === 'attendees' && attendees)) && invalid[name]
     return (
       <div>
         <label htmlFor={name}>{label}</label>
@@ -161,7 +176,7 @@ export default function BookClassroomPage() {
           onChange={change}
           type={type}
           required
-          disabled={saving}
+          disabled={saving || maintenance}
           aria-invalid={!!issue}
           aria-describedby={issue ? name + '-error' : undefined}
           {...extra}
@@ -171,6 +186,27 @@ export default function BookClassroomPage() {
             {issue}
           </small>
         )}
+      </div>
+    )
+  }
+  function timeField(name, label, options) {
+    const selected = form[name]
+    const taken = waitOnly && !options.includes(selected)
+    return (
+      <div>
+        <label htmlFor={name}>{label}</label>
+        <select
+          id={name}
+          name={name}
+          value={taken || options.includes(selected) ? selected : ''}
+          onChange={change}
+          required
+          disabled={saving || maintenance || !options.length}
+        >
+          <option value="">Select {label.toLowerCase()}</option>
+          {taken && <option value={selected} disabled>{selected} (taken)</option>}
+          {options.map((time) => <option key={time}>{time}</option>)}
+        </select>
       </div>
     )
   }
@@ -185,13 +221,10 @@ export default function BookClassroomPage() {
       />
       {hoursError && <Failure message={hoursError} retry={check} />}
       <div className="booking-layout">
-        <form onSubmit={(e) => submit(e, waitOnly)} noValidate>
+        <form onSubmit={submit} noValidate>
           {field('date', 'Date', 'date', { min: campusToday() })}
-          {field('startTime', 'Start time', 'time', {
-            min: data?.operatingHours.startTime,
-            max: data?.operatingHours.endTime,
-          })}
-          {field('endTime', 'End time', 'time', { min: startTime, max: data?.operatingHours.endTime })}
+          {timeField('startTime', 'Start time', starts)}
+          {timeField('endTime', 'End time', ends)}
           {field('purpose', 'Purpose', 'text', { placeholder: 'e.g. Design workshop' })}
           {field('attendees', 'Attendees', 'number', {
             min: 1,
@@ -205,7 +238,7 @@ export default function BookClassroomPage() {
               name="repeatWeeks"
               value={repeatWeeks}
               onChange={change}
-              disabled={saving}
+              disabled={saving || maintenance}
             >
               <option value="1">Does not repeat</option>
               {Array.from({ length: 11 }, (_, i) => (
@@ -220,23 +253,21 @@ export default function BookClassroomPage() {
             {data && data.operatingHours.startTime + ' – ' + data.operatingHours.endTime + ' · '}
             {TIME_ZONE_LABEL}
           </p>
-          {(room.status === 'maintenance' || data?.classroom.status === 'maintenance') && (
-            <p className="error">This classroom is under maintenance.</p>
+          {maintenance && <p className="error">This classroom is under maintenance.</p>}
+          {canCheck && !data && !hoursError && <p role="status">Checking availability…</p>}
+          {waitOnly ? (
+            <p role="status">This time is taken. Join the waitlist or choose a different time.</p>
+          ) : data && !maintenance && !starts.length && (
+            <p role="status">
+              {repeatWeeks === '1' ? 'No available times on this date.' : 'No times available across all selected weeks.'}
+            </p>
           )}
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
-          {slotTaken && !waitOnly && (
-            <button type="button" disabled={saving} onClick={(e) => submit(e, true)}>
-              Join the waitlist
-            </button>
-          )}
-          <button
-            type="submit"
-            disabled={saving || !data || room.status !== 'active' || data.classroom.status !== 'active'}
-          >
+          <button type="submit" disabled={saving || !canSubmit}>
             <Send size={17} />
             {saving ? 'Submitting…' : waitOnly ? 'Join the waitlist' : 'Submit booking request'}
           </button>

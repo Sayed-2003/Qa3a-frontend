@@ -174,7 +174,7 @@ function MyAttendancePage({ user }) {
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Classroom</th>
+                  <th>Class or classroom</th>
                   <th>Time</th>
                   <th>Status</th>
                   <th>Checked in at</th>
@@ -186,7 +186,7 @@ function MyAttendancePage({ user }) {
                 {records.map((record) => (
                   <tr key={record._id}>
                     <td data-label="Date">{formatDay(record.date)}</td>
-                    <td data-label="Classroom">{record.classroom?.name || '-'}</td>
+                    <td data-label="Class or classroom">{record.className || record.classroom?.name || '-'}</td>
                     <td data-label="Session">
                       {record.booking ? `${record.booking.startTime} - ${record.booking.endTime}` : '-'}
                     </td>
