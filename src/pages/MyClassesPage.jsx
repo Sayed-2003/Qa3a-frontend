@@ -1,3 +1,4 @@
+import { Link } from "react-router"
 import { useEffect, useState } from "react"
 import { BookOpen, Users } from "lucide-react"
 import Loading from "../components/Loading"
@@ -31,6 +32,9 @@ function MyClassesPage({ user }) {
               <p>Instructor: {oneClass.instructor?.username || "-"}</p>
               {user.role !== "student" && (
                 <p><Users size={15} /> {oneClass.students?.length || 0} students enrolled</p>
+              )}
+              {user.role !== "admin" && (
+                <Link className="btn btn-primary" to={`/classes/${oneClass._id}`}>Open class</Link>
               )}
             </section>
           ))}

@@ -19,7 +19,7 @@ import AttendancePage from "./pages/AttendancePage"
 import ClassroomQrPage from "./pages/ClassroomQrPage"
 import CheckInPage from "./pages/CheckInPage"
 import SessionAttendancePage from "./pages/SessionAttendancePage"
-import VideoCallsPage from "./pages/VideoCallsPage"
+import ClassPage from "./pages/ClassPage"
 import VideoRoomPage from "./pages/VideoRoomPage"
 import ClassChatPage from "./pages/ClassChatPage"
 import NotificationsPage from "./pages/NotificationsPage"
@@ -202,13 +202,14 @@ function App() {
           }
         />
         <Route
-          path="/calls"
+          path="/classes/:classId"
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
-              <VideoCallsPage user={user} />
+              <ClassPage key={location.pathname} user={user} />
             </ProtectedRoute>
           }
         />
+        <Route path="/calls" element={<Navigate to="/classes" replace />} />
         <Route
           path="/calls/:roomId"
           element={

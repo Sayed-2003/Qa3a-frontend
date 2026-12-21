@@ -78,7 +78,7 @@ function InstructorDashboard({ unreadCount }) {
         <Link to="/classrooms">Book a classroom</Link>
         <Link to="/my-bookings">My bookings</Link>
         <Link to="/attendance/me">My attendance</Link>
-        <Link to="/calls">Video calls</Link>
+        <Link to="/classes">My Classes</Link>
       </p>
     </>
   )
@@ -186,9 +186,9 @@ function Dashboard({ user, unreadCount }) {
             <h3>Unread notifications</h3>
             <p className="dashboard-number">{unreadCount}</p>
           </Link>
-          <Link className="dashboard-card" to="/calls">
+          <Link className="dashboard-card" to="/classes">
             <span className="stat-icon"><ArrowRight size={20} /></span>
-            <h3>Video calls</h3>
+            <h3>My Classes</h3>
           </Link>
         </div>
       )}
