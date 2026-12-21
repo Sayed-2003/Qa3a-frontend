@@ -1,0 +1,589 @@
+.app-shell > .dashboard,
+.app-shell > .inbox,
+.app-shell > .personal {
+  max-width: 1250px;
+}
+.dashboard .dashboard-hero {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(115deg, #123597, #1f56ed 75%, #2669ed);
+  padding: clamp(22px, 3vw, 36px);
+  border-radius: 24px;
+  margin: 0 0 var(--gap);
+  overflow: hidden;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.dashboard .dashboard-hero::before {
+  content: '';
+  position: absolute;
+  inset-inline-end: 12%;
+  height: 360px;
+  top: 10%;
+  width: 250px;
+  border-radius: 150px 150px 0 0;
+  border: 1px solid #b0dcff4d;
+  box-shadow:
+    0 0 0 32px #b4e8ff10,
+    0 0 0 66px #b4e8ff0d;
+  z-index: -1;
+}
+.dashboard .dashboard-hero h1 {
+  font-size: var(--title);
+  color: white;
+}
+.dashboard .dashboard-hero .page-intro {
+  color: #edf5ff;
+  text-transform: capitalize;
+}
+.metrics,
+.day-grid,
+.shortcuts {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: var(--gap);
+}
+.metrics a,
+.shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--border);
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: white;
+  box-shadow: var(--shadow-sm);
+  color: var(--text-2);
+  font-size: 0.92rem;
+  font-weight: var(--medium);
+  transition:
+    transform var(--hover),
+    box-shadow var(--hover),
+    border-color var(--hover);
+}
+.metrics a:hover,
+.shortcuts a:hover,
+.next-strip:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--brand-200);
+  text-decoration: none;
+}
+.metrics a > span:first-child {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-radius: 50% 50% 14px 14px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 50px;
+  flex: none;
+}
+.metrics a:nth-child(2) > span:first-child {
+  background: #fff3dc;
+  color: #9f5600;
+}
+.metrics a:nth-child(3) > span:first-child {
+  background: #def4fe;
+  color: #056597;
+}
+.metrics strong {
+  display: block;
+  font: 700 1.85rem/1.2 var(--font-display);
+  margin-top: 6px;
+}
+.metrics a > svg {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.day-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.day-grid .sheet {
+  padding: clamp(18px, 2vw, 28px);
+}
+.day-grid p,
+.day-grid small,
+.ledger small {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.day-grid h3 {
+  font-size: 1.15rem;
+  margin: 18px 0 10px;
+}
+.day-grid small {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.next-class .room-banner {
+  height: 182px;
+  border-radius: 14px;
+  box-shadow: none;
+  margin: 0 0 16px;
+}
+.next-class p {
+  margin: 4px 0;
+}
+.next-class .actions {
+  margin-top: 20px;
+  justify-content: space-between;
+}
+.agenda,
+.updates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agenda li {
+  display: flex;
+  gap: 18px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.agenda time {
+  font-weight: 650;
+}
+.agenda small,
+.agenda span {
+  display: block;
+  font-weight: 450;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.agenda a {
+  border-inline-start: 3px solid var(--brand-300);
+  padding-inline-start: 16px;
+}
+.agenda [data-state='In progress'] a {
+  border-color: var(--success);
+}
+.agenda [data-state='Completed'] a {
+  border-color: var(--border-strong);
+}
+.shortcuts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.shortcuts a {
+  padding: 12px;
+  gap: 10px;
+  font-size: 0.875rem;
+  border-radius: 12px;
+}
+.shortcuts svg {
+  flex: none;
+  color: var(--primary);
+}
+.mini-empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 18px;
+}
+.app-shell > .inbox {
+  max-width: 1050px;
+}
+.inbox .segments,
+.ledger .segments {
+  margin-bottom: 20px;
+}
+.inbox h2,
+.ledger h2 {
+  font-size: var(--heading);
+}
+.inbox .updates {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: white;
+  margin-bottom: 24px;
+}
+.updates li {
+  display: flex;
+  padding: 18px var(--gap);
+  gap: 16px;
+  align-items: center;
+  transition: background var(--enter);
+  animation: rise var(--enter) var(--ease);
+}
+.updates li + li {
+  border-top: 1px solid var(--border);
+}
+.updates .unread {
+  background: #eff5ff;
+  box-shadow: inset 3px 0 var(--primary);
+}
+.updates li > svg {
+  color: var(--primary);
+  flex: none;
+}
+.updates li > div {
+  flex: 1;
+}
+.updates a {
+  color: var(--text);
+  font-weight: 550;
+}
+.updates time {
+  display: block;
+  color: var(--muted);
+  font-size: 0.84rem;
+  margin-top: 3px;
+}
+.ledger {
+  container-type: inline-size;
+}
+.refine,
+.record-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.refine {
+  align-items: end;
+}
+.refine label {
+  flex: 1 1 136px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.refine label:first-child {
+  flex-grow: 1.5;
+}
+.refine label :is(input, select) {
+  width: 100%;
+}
+.app-shell .ledger .responsive-data {
+  display: table;
+  width: 100%;
+  font-size: 0.925rem;
+  box-shadow: var(--shadow-sm);
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+}
+.app-shell .responsive-data :is(th, td) {
+  padding: 14px 12px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app-shell .responsive-data th {
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: #405578;
+}
+.app-shell .responsive-data small {
+  display: block;
+  font-size: 0.84rem;
+  margin-top: 4px;
+}
+.app-shell .responsive-data td :is(button, select, input) {
+  min-height: 44px;
+}
+.app-shell .responsive-data td select {
+  min-width: 110px;
+}
+.app-shell .responsive-data td input {
+  width: 115px;
+}
+.app-shell .responsive-data .row-title,
+.app-shell .responsive-data th button {
+  display: block;
+  min-height: 0;
+  white-space: normal;
+  text-align: start;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--primary-strong);
+  padding: 0;
+}
+.app-shell .responsive-data th button {
+  display: flex;
+  font-size: inherit;
+}
+.app-shell .responsive-data .row-title:hover {
+  text-decoration: underline;
+}
+.responsive-data tr {
+  animation: rise var(--hover) var(--ease);
+}
+.app-shell .responsive-data td:last-child button {
+  margin: 0;
+}
+.app-shell .booking-dialog .actions button {
+  white-space: normal;
+}
+.app-shell .booking-dialog {
+  margin-inline-end: 0;
+  border-radius: 20px 0 0 20px;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+.booking-dialog:dir(rtl) {
+  border-radius: 0 20px 20px 0;
+}
+.app-shell .personal > .blank-slate {
+  padding: 24px;
+}
+.personal h2:not(.blank-slate h2) {
+  margin-top: 24px;
+}
+.app-shell .session form.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 20px 0;
+}
+.app-shell .session form.toolbar h3 {
+  width: 100%;
+  margin: 0;
+}
+.session details {
+  margin-top: 16px;
+}
+.session details svg {
+  display: block;
+}
+.app-shell > .check-panel {
+  max-width: min(490px, calc(100% - 32px));
+  margin: 7vh auto;
+  align-self: start;
+  padding: 32px;
+}
+.check-panel .spot-art {
+  margin: auto;
+}
+.class-chat-page .class-chat {
+  min-width: 0;
+  box-shadow: var(--shadow-sm);
+}
+.class-chat-page .class-chat__message {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+  animation: rise var(--hover) var(--ease);
+}
+@container (max-width:960px) {
+  .app-shell .ledger:has(th:nth-child(7)) .responsive-data {
+    display: block;
+  }
+}
+@container (max-width:1050px) {
+  .ledger :is(.responsive-data:has(th:nth-child(7))) thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .app-shell .responsive-data:has(th:nth-child(7)) :is(tbody, tr) {
+    display: grid;
+    width: 100%;
+  }
+  .app-shell .responsive-data:has(th:nth-child(7)) tr {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .app-shell .responsive-data:has(th:nth-child(7)) td {
+    display: block;
+    border: 0;
+    padding: 8px;
+  }
+  .app-shell .responsive-data:has(th:nth-child(7)) td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 550;
+  }
+}
+@container (max-width:800px) {
+  .app-shell .ledger table.responsive-data {
+    display: block;
+    box-shadow: none;
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+  .app-shell .responsive-data thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .app-shell .responsive-data tbody {
+    display: grid;
+    gap: 12px;
+  }
+  .app-shell .responsive-data tr,
+  .app-shell .responsive-data:has(th:nth-child(7)) tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: white;
+    padding: 12px;
+  }
+  .app-shell .responsive-data td {
+    display: block;
+    border: 0;
+    padding: 8px;
+  }
+  .app-shell .responsive-data td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 550;
+  }
+  .app-shell .responsive-data td:has(input) {
+    grid-column: 1/-1;
+  }
+  .app-shell .responsive-data td:has(input) input {
+    max-width: 60%;
+  }
+  .refine label:first-child {
+    flex-basis: 100%;
+  }
+}
+@container (max-width:350px) {
+  .app-shell .responsive-data tr,
+  .app-shell .responsive-data:has(th:nth-child(7)) tr {
+    grid-template-columns: 1fr;
+  }
+  .refine label,
+  .refine button {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 1150px) {
+  .metrics {
+    gap: 12px;
+  }
+  .metrics a {
+    padding: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .metrics a > svg {
+    display: none;
+  }
+  .day-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .metrics {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .metrics a {
+    padding: 10px 16px;
+  }
+  .metrics a > span:first-child {
+    width: 38px;
+    height: 40px;
+  }
+  .metrics a > span:nth-child(2) {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .metrics strong {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+  .updates li {
+    gap: 10px;
+    padding: 14px;
+  }
+  .updates button {
+    padding: 0;
+    width: 44px;
+  }
+  .app-shell .dashboard .dashboard-hero a {
+    width: 100%;
+  }
+  .app-shell .session form.toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (min-width:280px) and (max-width:800px) {
+  .app-shell .ledger .responsive-data tr,
+  .app-shell .ledger .responsive-data:has(th:nth-child(7)) tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-shell .ledger .responsive-data td {
+    font-size: 0.9rem;
+    padding: 6px;
+  }
+  .app-shell .ledger .responsive-data td small {
+    font-size: 0.84rem;
+  }
+  .app-shell .my-reservations .responsive-data td:nth-child(6) {
+    justify-self: end;
+    align-self: center;
+  }
+  .app-shell .my-reservations .responsive-data td:nth-child(6)::before {
+    content: none;
+  }
+  .app-shell .ledger .responsive-data td:has(input) {
+    grid-column: 1/-1;
+  }
+}
+
+.qr-frame {
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  margin: 16px auto;
+  background: var(--ink-900);
+}
+.qr-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.qr-frame::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 16px;
+  border: 2px solid white;
+  box-shadow: 0 0 0 60px #0b193670;
+}
+.qr-frame:has(video:playing)::before {
+  content: '';
+  position: absolute;
+  inset: 16% 16% auto;
+  height: 2px;
+  background: var(--sky-400);
+  animation: scan 1.8s ease-in-out infinite alternate;
+}
+@keyframes scan {
+  to {
+    top: 84%;
+  }
+}
+.check-panel h2[role='status'] {
+  animation: arrive 0.5s var(--ease);
+}

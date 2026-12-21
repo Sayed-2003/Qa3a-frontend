@@ -1,5 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useNavigate, useLocation } from "react-router"
+import toast from "react-hot-toast"
+import { useRouteMotion } from "./utils/useRouteMotion"
+import SignInDoor from "./components/SignInDoor"
+import { measureEntrance } from "./utils/signInMotion"
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute"
 import SignupPage from "./pages/SignupPage";
@@ -20,7 +24,7 @@ import ClassroomQrPage from "./pages/ClassroomQrPage"
 import CheckInPage from "./pages/CheckInPage"
 import SessionAttendancePage from "./pages/SessionAttendancePage"
 import VideoCallsPage from "./pages/VideoCallsPage"
-import VideoRoomPage from "./pages/VideoRoomPage"
+
 import ClassChatPage from "./pages/ClassChatPage"
 import NotificationsPage from "./pages/NotificationsPage"
 import Loading from "./components/Loading"
@@ -28,10 +32,13 @@ import { getUserFromToken, logout } from "./services/authService"
 import { fetchMyNotifications } from "./services/notificationService"
 import { NOTIFICATION_REFRESH_MS, refreshWhenVisible } from "./utils/requestControl"
 
+const VideoRoomPage = lazy(() => import("./pages/VideoRoomPage"))
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"))
 
 function App() {
+  useRouteMotion()
   const [user, setUser] = useState(getUserFromToken)
+  const [entrance, setEntrance] = useState(null)
   const [unreadCount, setUnreadCount] = useState(0)
   const navigate = useNavigate()
   const location = useLocation()
@@ -55,27 +62,51 @@ function App() {
 
     const timer = setTimeout(() => {
       logout()
+      setEntrance(null)
       setUser(null)
       setUnreadCount(0)
-      navigate("/sign-in")
+      navigate("/sign-in", { replace: true })
+      toast.error("Your session has expired. Sign in to continue.", { id: "expired" })
     }, user.exp * 1000 - Date.now())
 
     return () => clearTimeout(timer)
   }, [user, navigate])
 
+  function finishSignIn(account) {
+    setUser(account)
+    setEntrance(null)
+    try { sessionStorage.setItem("qa-entered", "yes") } catch { /* Storage can be disabled. */ }
+  }
+
+  function handleSignIn(account, aside) {
+    const scene = measureEntrance(aside)
+    if (scene) setEntrance({ account, ...scene })
+    else finishSignIn(account)
+  }
+
   function handleLogout() {
     logout();
+    toast.dismiss()
+    navigate("/sign-in", { replace: true, state: { signedOut: true } })
+    setEntrance(null);
     setUser(null);
     setUnreadCount(0);
   }
 
   return (
-    <div className={user ? "app-shell app-shell--auth" : "app-shell"}>
+    <div className={user ? "app-shell app-shell--auth" : "app-shell"} inert={!!entrance}>
+      {entrance && (
+        <SignInDoor
+          entrance={entrance}
+          onEnter={() => setUser(entrance.account)}
+          onFinish={() => finishSignIn(entrance.account)}
+        />
+      )}
       <Navbar unreadCount={unreadCount} user={user} handleLogout={handleLogout} />
       <Routes>
         <Route path="/" element={<Homepage user={user} />} />
         <Route path="/sign-up" element={user ? <Navigate to="/dashboard" /> : <SignupPage />} />
-        <Route path="/sign-in" element={user ? <Navigate to={location.state?.from || "/dashboard"} /> : <SignInPage setUser={setUser} />} />
+        <Route path="/sign-in" element={user ? <Navigate to={location.state?.from || "/"} replace /> : <SignInPage onSignIn={handleSignIn} />} />
         <Route
           path="/dashboard"
           element={
@@ -88,7 +119,7 @@ function App() {
           path="/notifications"
           element={
             <ProtectedRoute user={user}>
-              <NotificationsPage user={user} />
+              <NotificationsPage user={user} unreadCount={unreadCount} />
             </ProtectedRoute>
           }
         />
@@ -195,7 +226,7 @@ function App() {
           path="/calls/:roomId"
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
-              <VideoRoomPage user={user} />
+              <Suspense fallback={<Loading />}><VideoRoomPage key={location.pathname} user={user} /></Suspense>
             </ProtectedRoute>
           }
         />

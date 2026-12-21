@@ -1,0 +1,288 @@
+/* Keep the real destination in its normal layout throughout the reveal. */
+html:has(.app-shell[inert]) { scroll-behavior: auto; }
+.app-shell[inert] .auth-aside .brand-mark { visibility: hidden; }
+.app-shell[inert] .auth-object img, .app-shell[inert] .spinner { animation-play-state: paused; }
+.app-shell--auth[inert]:has(.campus) { background: none; }
+.app-shell--auth[inert] { transform-origin: center top; }
+.app-shell--auth[inert] > .campus,
+.app-shell--auth[inert] .campus-scene,
+.app-shell--auth[inert] .welcome > div:first-child > * { animation-delay: -1s; }
+.app-shell--auth[inert] .campus-scene { z-index: 1; }
+
+.signin-scene {
+  position: fixed;
+  inset: 0;
+  z-index: var(--cinematic);
+  overflow: hidden;
+  contain: strict;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.signin-skip {
+  position: absolute;
+  inset-inline-end: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 0 18px;
+  font: 500 .8125rem var(--font-sans);
+  border-radius: 30px;
+  background: #051a5a99;
+  border: 1px solid #d1e9ff4d;
+  color: white;
+  cursor: pointer;
+}
+
+.signin-skip:hover, .signin-skip:focus-visible { background: #081e72aa; }
+
+.signin-cover {
+  position: absolute;
+  inset: 0 50% 50% 0;
+  transform-origin: top left;
+}
+
+.signin-camera {
+  position: relative;
+  width: 44em;
+  height: 44em;
+}
+
+.signin-hall {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  transform: translate(-50%, -50%) scale(2);
+}
+
+.signin-lift, .signin-arrival, .signin-tile, .signin-arch, .signin-door,
+.signin-panel, .signin-sheen, .signin-dust {
+  position: absolute;
+  inset: 0;
+}
+
+.signin-tile {
+  border-radius: 35%;
+  padding: 3.4em;
+  background: white;
+}
+
+.signin-tile::before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: 35%;
+  background: var(--primary);
+}
+
+.signin-portal {
+  position: absolute;
+  inset: 8em 10em 10em;
+  transform-origin: center 14em;
+}
+
+.signin-arch {
+  border: 5em solid white;
+  border-bottom: 0;
+  border-radius: 12em 12em 0 0;
+}
+
+.signin-casing {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 24em;
+  height: 27em;
+}
+
+.signin-glint { stroke-linecap: round; }
+
+.signin-footing {
+  position: absolute;
+  left: -27%;
+  right: -27%;
+  bottom: -1.35em;
+  height: 2.7em;
+  background:
+    radial-gradient(ellipse 18% 58% at 22% 50%, #061954bb, transparent),
+    radial-gradient(ellipse 18% 58% at 78% 50%, #061954bb, transparent);
+}
+
+.signin-footing::after {
+  content: "";
+  position: absolute;
+  inset: 50% 20% -280%;
+  background: linear-gradient(90deg, transparent, #acf2ff70 6%, #7dbbff20 12% 88%, #acf2ff70 94%, transparent);
+  transform: perspective(9em) rotateX(49deg);
+  transform-origin: top;
+  mask-image: linear-gradient(black, transparent 84%);
+}
+
+.signin-shadow {
+  position: absolute;
+  top: 99%;
+  width: 18em;
+  height: 1.65em;
+  left: 3em;
+  transform-origin: left top;
+  background: linear-gradient(#02103fb8, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 7% 90%, transparent);
+}
+
+.signin-beam {
+  position: absolute;
+  left: 3em;
+  width: 18em;
+  height: 20em;
+  top: calc(100% - .08em);
+  transform-origin: right top;
+}
+
+.signin-beam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform-origin: center top;
+  transform: perspective(26em) rotateX(54deg);
+  background: linear-gradient(#f6faff, #a7e5ffcf 22%, #93c5fe38 64%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 2% 98%, transparent);
+}
+
+.signin-glass, .signin-hinge {
+  position: absolute;
+  inset: 2em 3em 0;
+  border-radius: 9em 9em 0 0;
+}
+
+.signin-glass {
+  background: linear-gradient(105deg, #3377e631, #daf7ffb8 78%, white 97%);
+  box-shadow: 1.2em 0 2.4em #bbf5ff;
+}
+
+.signin-name {
+  position: absolute;
+  inset: 13% 0 auto;
+  text-align: center;
+  font: 600 3em/1.4 "IBM Plex Sans Arabic", sans-serif;
+  color: var(--primary);
+}
+
+.signin-hinge {
+  transform-origin: center top;
+  perspective: 72em;
+}
+
+.signin-door {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  border-radius: inherit;
+  background: #9ee5ff;
+}
+
+.signin-panel {
+  border-radius: inherit;
+  overflow: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(.31em);
+  background:
+    radial-gradient(ellipse 125% 70% at 15% 0, #d8fcff 3%, transparent 82%),
+    linear-gradient(156deg, #8ee1ff, #54b4fe 42%, #266aef 86%, #317ef6);
+  box-shadow:
+    inset .13em .12em .12em #eaffff, inset -.16em -.1em .15em #1353bd,
+    inset 0 0 1.1em #11489552;
+}
+
+.signin-panel::before {
+  content: "";
+  position: absolute;
+  inset: 1em;
+  border-radius: 8em 8em .42em .42em;
+  border: .1em solid #e2faffbb;
+  box-shadow: inset .12em .14em .18em #1050af66, .06em .1em .08em #1654b366;
+}
+
+.signin-sheen {
+  background: linear-gradient(105deg, transparent 20%, #f3fcff62, transparent 68%);
+}
+
+.signin-back {
+  transform: rotateY(180deg) translateZ(.31em);
+  background:
+    linear-gradient(95deg, transparent 77%, #ecfdffaa),
+    linear-gradient(145deg, #478ffc, #62c9ff 60%, #b6f3ff);
+}
+
+.signin-edge {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.signin-edge::after, .signin-edge i {
+  position: absolute;
+  width: .62em;
+  background: linear-gradient(90deg, #1a64d6, #b1f6ff);
+}
+
+.signin-edge::after {
+  content: "";
+  right: -.31em;
+  top: 9em;
+  bottom: 0;
+  transform: rotateY(90deg);
+}
+
+/* Ten-degree chords of the panel's 9em semicircle. */
+.signin-edge i {
+  left: 8.69em;
+  top: 8.2em;
+  height: 1.6em;
+}
+
+.signin-handle {
+  position: absolute;
+  top: 55%;
+  right: 1.9em;
+  border-radius: 50%;
+  width: 1.25em;
+  height: 1.25em;
+  background: linear-gradient(140deg, white 22%, #9dbde5 48%, #f3fbff 80%);
+  box-shadow: 0 .09em .08em #1259bd, 0 .3em .45em #134daa85;
+}
+
+.signin-handle::after {
+  content: "";
+  position: absolute;
+  width: 2.55em;
+  height: .4em;
+  top: .4em;
+  right: .3em;
+  background: linear-gradient(white 26%, #c6def7 56%, #799cce);
+  box-shadow: 0 .09em .06em #295a9f, -.12em .37em .36em #0b46898a;
+  border-radius: .26em;
+}
+
+.signin-back .signin-handle { left: 1.9em; right: auto; transform: scaleX(-1); }
+
+.signin-dust i {
+  position: absolute;
+  left: 93%;
+  top: 54%;
+  border-radius: 50%;
+  width: .14em;
+  height: .14em;
+  background: white;
+  box-shadow: 0 0 .4em .08em #befaff;
+}
+
+.signin-dust i:nth-child(2) { left: 98%; top: 37%; scale: .75; }
+.signin-dust i:nth-child(3) { left: 86%; top: 83%; scale: .85; }
+.signin-dust i:nth-child(4) { left: 94%; top: 72%; scale: .6; }
+
+.signin-lite :is(.signin-glint,.signin-dust,.signin-edge i),
+.signin-lite .signin-footing::after { display: none; }
+.signin-lite .signin-glass { box-shadow: none; }
+.signin-lite .signin-panel { box-shadow: inset .15em .12em .14em #eaffff; }

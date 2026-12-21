@@ -1,10 +1,17 @@
-import { loadPageData } from "../utils/requestControl"
-import Loading from "../components/Loading"
+import { loadPageData } from '../utils/requestControl'
+import { QRCodeSVG } from 'qrcode.react'
+import { localTime } from '../utils/campusTime'
+import { Empty, PageHeader, Skeleton } from '../components/Workspace'
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router'
-import { createManualAttendance, fetchSessionAttendance, updateAttendance } from '../services/attendanceService'
+import {
+  createManualAttendance,
+  fetchSessionAttendance,
+  updateAttendance,
+} from '../services/attendanceService'
 
 function SessionAttendancePage() {
+  const [saving, setSaving] = useState(false)
   const [session, setSession] = useState(null)
   const [message, setMessage] = useState('')
   const [notes, setNotes] = useState({})
@@ -16,7 +23,7 @@ function SessionAttendancePage() {
     return loadPageData(() => fetchSessionAttendance(bookingId), {
       onData: setSession,
       setError: setMessage,
-      fallback: "Could not load the attendance",
+      fallback: 'Could not load the attendance',
     })
   }, [bookingId, refreshCount])
 
@@ -30,12 +37,16 @@ function SessionAttendancePage() {
   }
 
   async function handleUpdate(attendanceId, updatedBody) {
+    if (saving) return
+    setSaving(true)
     setMessage('')
     try {
       await updateAttendance(attendanceId, updatedBody)
       setRefreshCount(refreshCount + 1)
     } catch (err) {
       setMessage(err.response?.data?.message || 'Could not save the change')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -45,6 +56,8 @@ function SessionAttendancePage() {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (saving) return
+    setSaving(true)
     setMessage('')
     try {
       await createManualAttendance({ booking: bookingId, student: formData.student, status: formData.status })
@@ -52,6 +65,8 @@ function SessionAttendancePage() {
       setRefreshCount(refreshCount + 1)
     } catch (err) {
       setMessage(err.response?.data?.message || 'Could not mark the student')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -59,65 +74,94 @@ function SessionAttendancePage() {
     return (
       <div>
         <h1>Class Attendance</h1>
-        {message ? <p>{message}</p> : <Loading />}
+        {message ? (
+          <>
+            <p role="alert">{message}</p>
+            <button onClick={handleRefresh}>Try again</button>
+          </>
+        ) : (
+          <Skeleton />
+        )}
       </div>
     )
   }
 
-  const checkInLink = session.checkInCode
-    ? `${window.location.origin}/check-in?classroom=${session.booking.classroom._id}&code=${session.checkInCode}`
-    : ''
+  const checkInLink =
+    session.checkInCode && session.booking.classroom?._id
+      ? `${window.location.origin}/check-in?classroom=${session.booking.classroom._id}&code=${session.checkInCode}`
+      : ''
 
   return (
-    <div>
-      <h1>Class Attendance</h1>
-
-      <h2>{session.booking.classroom.name} | {session.booking.startTime} - {session.booking.endTime}</h2>
-      <p>Date: {session.booking.date.slice(0, 10)}</p>
-      <p>Class: {session.booking.purpose}</p>
-      <p>Teacher: {session.booking.user?.username}</p>
-
-      {checkInLink && (
-        <p className="qr-link">
-          Students check in with: <a href={checkInLink}>{checkInLink}</a>
+    <main className="ledger session">
+      <PageHeader
+        title="Class Attendance"
+        description={session.booking.purpose + ' · ' + session.booking.user?.username}
+      >
+        <div className="actions">
+          <button onClick={handleRefresh}>Refresh</button>
+          <Link className="btn btn-primary" to={'/class-chat/' + bookingId}>
+            Open class chat
+          </Link>
+        </div>
+      </PageHeader>
+      <section className="sheet">
+        <h2>{session.booking.classroom?.name || 'Classroom unavailable'}</h2>
+        <p>
+          {session.booking.date.slice(0, 10)} · {session.booking.startTime} – {session.booking.endTime} ·
+          Bahrain time
         </p>
-      )}
-
-      <p className='session-counts'>
-        Present: {session.counts.present} | Late: {session.counts.late} | Absent: {session.counts.absent} | Total: {session.total}
-      </p>
-
-      <button onClick={handleRefresh}>Refresh</button>
-      <p>
-        <Link to={`/class-chat/${bookingId}`}>Open class chat</Link>
-      </p>
-
-      <form className='toolbar' onSubmit={handleSubmit}>
+        <div className="record-count">
+          <strong>{session.total} records</strong>
+          {Object.entries(session.counts).map(([key, value]) => (
+            <span key={key} className={'status-tag status-' + key}>
+              {key} · {value}
+            </span>
+          ))}
+        </div>
+        {checkInLink && (
+          <details>
+            <summary>Show student check-in code</summary>
+            <QRCodeSVG value={checkInLink} size={192} marginSize={4} title="Student check-in QR code" />
+            <p>
+              <a href={checkInLink}>Student check-in link</a>
+            </p>
+          </details>
+        )}
+      </section>
+      <form className="toolbar" onSubmit={handleSubmit}>
         <h3>Mark a student who did not scan</h3>
-        <label htmlFor='student'>Username: </label>
+        <label htmlFor="student">Username: </label>
         <input
-          type='text'
-          id='student'
-          name='student'
+          type="text"
+          id="student"
+          name="student"
           value={formData.student}
           onChange={handleChange}
           required
         />
-        <label htmlFor='status'> Status: </label>
-        <select id='status' name='status' value={formData.status} onChange={handleChange}>
-          <option value='present'>present</option>
-          <option value='late'>late</option>
-          <option value='absent'>absent</option>
+        <label htmlFor="status"> Status: </label>
+        <select id="status" name="status" value={formData.status} onChange={handleChange}>
+          <option value="present">present</option>
+          <option value="late">late</option>
+          <option value="absent">absent</option>
         </select>
-        <button>Mark</button>
+        <button type="submit" disabled={saving}>
+          Mark
+        </button>
       </form>
 
-      {message && <p>{message}</p>}
+      {message && (
+        <p role="alert" className="error">
+          {message}
+        </p>
+      )}
 
       {session.attendance.length === 0 ? (
-        <p>No one has checked in yet.</p>
+        <Empty title="No attendance recorded yet" icon="records">
+          Share the classroom code or mark a student manually.
+        </Empty>
       ) : (
-        <table>
+        <table className="responsive-data">
           <thead>
             <tr>
               <th>Student</th>
@@ -130,15 +174,15 @@ function SessionAttendancePage() {
           <tbody>
             {session.attendance.map((oneAttendance) => (
               <tr key={oneAttendance._id}>
-                <td>{oneAttendance.student?.username}</td>
-                <td>{oneAttendance.student?.email}</td>
-                <td>
-                  {oneAttendance.checkInTime
-                    ? new Date(oneAttendance.checkInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                    : '-'}
+                <td data-label="Student">{oneAttendance.student?.username}</td>
+                <td data-label="Email">{oneAttendance.student?.email}</td>
+                <td data-label="Checked in">
+                  {oneAttendance.checkInTime ? localTime(oneAttendance.checkInTime) : '-'}
                 </td>
-                <td>
+                <td data-label="Status">
                   <select
+                    disabled={saving}
+                    aria-label={'Status for ' + oneAttendance.student?.username}
                     value={oneAttendance.status}
                     onChange={(event) => handleUpdate(oneAttendance._id, { status: event.target.value })}
                   >
@@ -147,14 +191,23 @@ function SessionAttendancePage() {
                     <option value="absent">absent</option>
                   </select>
                 </td>
-                <td>
+                <td data-label="Notes">
                   <input
                     type="text"
+                    aria-label={'Notes for ' + oneAttendance.student?.username}
+                    maxLength={200}
                     name={oneAttendance._id}
                     value={notes[oneAttendance._id] ?? oneAttendance.notes ?? ''}
                     onChange={handleNotesChange}
                   />
-                  <button onClick={() => handleUpdate(oneAttendance._id, { notes: notes[oneAttendance._id] ?? '' })}>
+                  <button
+                    disabled={saving}
+                    onClick={() =>
+                      handleUpdate(oneAttendance._id, {
+                        notes: notes[oneAttendance._id] ?? oneAttendance.notes ?? '',
+                      })
+                    }
+                  >
                     Save
                   </button>
                 </td>
@@ -167,7 +220,7 @@ function SessionAttendancePage() {
       <p>
         <Link to="/attendance/me">Back to My Attendance</Link>
       </p>
-    </div>
+    </main>
   )
 }
 

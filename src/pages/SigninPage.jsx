@@ -1,18 +1,15 @@
-import { useState } from 'react'
-import { useNavigate, useLocation } from 'react-router'
-import toast from 'react-hot-toast'
+import { useRef, useState } from 'react'
 import { signIn } from '../services/authService'
 import AuthForm from '../components/AuthForm'
 
-function SignIn({ setUser }) {
-  const navigate = useNavigate()
-  const location = useLocation()
+function SignIn({ onSignIn }) {
   const [error, setError] = useState('')
   const [formData, setFormData] = useState({
     username: '',
     password: '',
   })
   const [submitting, setSubmitting] = useState(false)
+  const pending = useRef(false)
 
   const { username, password } = formData
 
@@ -23,6 +20,7 @@ function SignIn({ setUser }) {
 
   async function handleSubmit(event){
     event.preventDefault()
+    if (pending.current) return
 
     if (!username.trim() || !password) {
       const message = 'Username and password are required.'
@@ -30,17 +28,21 @@ function SignIn({ setUser }) {
       return
     }
 
+    const aside = event.currentTarget.closest('main')?.querySelector('.auth-aside')
+    pending.current = true
+    setError('')
+    setSubmitting(true)
+    let signedInUser
     try {
-      setSubmitting(true)
-      const signedInUser = await signIn({ username: username.trim(), password })
-      setUser(signedInUser)
-      toast.success(`Welcome back, ${signedInUser.username}!`)
-      navigate(location.state?.from || '/dashboard')
+      signedInUser = await signIn({ username: username.trim(), password })
     } catch (err) {
       const message = err?.response?.data?.message || 'Unable to sign in. Please try again.'
       setError(message)
+      pending.current = false
       setSubmitting(false)
+      return
     }
+    onSignIn(signedInUser, aside)
   }
 
   return (

@@ -1,106 +1,152 @@
-import { loadPageData } from "../utils/requestControl"
-import Loading from "../components/Loading"
-import { ArrowUpRight, MapPin, SearchX, Users } from "lucide-react"
-import ClassroomFilters from "../components/ClassroomFilters";
-import RoomCover from "../components/RoomCover"
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { getClassrooms } from "../services/classroomService";
-import { EQUIPMENT } from "../utils/equipment";
+import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigationType } from 'react-router'
+import { ArrowUpRight, MapPin, Users } from 'lucide-react'
+import { Empty, PageHeader, Skeleton, Failure } from '../components/Workspace'
+import { directory } from '../utils/directory'
+import { loadPageData } from '../utils/requestControl'
+import ClassroomFilters from '../components/ClassroomFilters'
+import RoomCover from '../components/RoomCover'
+import { getClassrooms } from '../services/classroomService'
+import { EQUIPMENT } from '../utils/equipment'
 
-const emptyFilters = {
-  search: "",
-  building: "",
-  minCapacity: "",
-  status: "",
-  equipment: {},
-};
-
-function ClassroomsPage() {
-  const [classrooms, setClassrooms] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [filters, setFilters] = useState(emptyFilters);
-
-  useEffect(() => {
-    return loadPageData(getClassrooms, {
-      onData: setClassrooms,
-      setError,
-      setLoading,
-      fallback: "Unable to load classrooms.",
-    })
-  }, [])
-
-  const buildings = [...new Set(classrooms.map((room) => room.building))].sort();
-
-  const visibleClassrooms = classrooms.filter((room) => {
-    const search = filters.search.trim().toLowerCase();
-    if (
-      search &&
-      !room.name.toLowerCase().includes(search) &&
-      !room.building.toLowerCase().includes(search)
-    ) {
-      return false;
+const empty = { search: '', building: '', minCapacity: '', status: '', equipment: {} }
+export default function ClassroomsPage() {
+  const location = useLocation()
+  const pop = useNavigationType() === 'POP'
+  const [restore] = useState(() => pop || location.state?.directory)
+  const [rooms, setRooms] = useState(() => directory.rooms)
+  const [filters, setFilters] = useState(() => (restore && directory.filters) || empty)
+  const [loading, setLoading] = useState(!rooms.length)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const grid = useRef(null)
+  const boxes = useRef(new Map())
+  const query = useDeferredValue(filters.search.trim().toLowerCase())
+  useLayoutEffect(() => {
+    window.scrollTo({ top: restore ? directory.scroll : 0, behavior: 'instant' })
+    return () => {
+      directory.scroll = window.scrollY
     }
-    if (filters.building && room.building !== filters.building) return false;
-    if (filters.minCapacity && room.capacity < Number(filters.minCapacity)) return false;
-    if (filters.status && room.status !== filters.status) return false;
-    return EQUIPMENT.every(({ key }) => !filters.equipment[key] || room.equipment?.[key]);
-  });
-
+  }, [restore])
+  useEffect(() => {
+    directory.filters = filters
+  }, [filters])
+  useLayoutEffect(() => {
+    const next = new Map()
+    for (const card of grid.current?.children || []) {
+      const x = card.offsetLeft,
+        y = card.offsetTop
+      const old = boxes.current.get(card.dataset.id)
+      if (old && (old.x !== x || old.y !== y) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        card.animate?.(
+          { translate: [old.x - x + 'px ' + (old.y - y) + 'px', '0 0'] },
+          { duration: 240, easing: 'cubic-bezier(.2,0,0,1)' },
+        )
+      }
+      next.set(card.dataset.id, { x, y })
+    }
+    boxes.current = next
+  }, [rooms, filters, query])
+  useEffect(
+    () =>
+      loadPageData(getClassrooms, {
+        onData: (data) => {
+          directory.rooms = data
+          setRooms(data)
+        },
+        setLoading,
+        setError,
+        fallback: 'Unable to load classrooms.',
+      }),
+    [retry],
+  )
+  const visible = rooms.filter(
+    (r) =>
+      (r.name + ' ' + r.building).toLowerCase().includes(query) &&
+      (!filters.building || r.building === filters.building) &&
+      r.capacity >= Number(filters.minCapacity) &&
+      (!filters.status || r.status === filters.status) &&
+      EQUIPMENT.every((e) => !filters.equipment[e.key] || r.equipment?.[e.key]),
+  )
   return (
     <main className="directory">
-      <h1>Classrooms</h1>
-      <p>Find a room and check its schedule before you book.</p>
-
+      <PageHeader
+        title="Classrooms"
+        description="Explore campus spaces and check a room’s schedule before you book."
+      />
       <ClassroomFilters
         filters={filters}
         setFilters={setFilters}
-        buildings={buildings}
-        onReset={() => setFilters(emptyFilters)}
+        buildings={[...new Set(rooms.map((r) => r.building))].sort()}
+        onReset={() => setFilters(empty)}
       >
         {!loading && !error && (
           <p className="results-count" role="status">
-            <strong>{visibleClassrooms.length}</strong> of {classrooms.length} classrooms
+            <strong>{visible.length}</strong> of {rooms.length} classrooms
           </p>
         )}
       </ClassroomFilters>
-
-      {error && <p className="error">{error}</p>}
-      {loading && <Loading />}
-
-      {!loading && !error && (
-        <>
-          {visibleClassrooms.length === 0 ? (
-            <div className="empty-state">
-              <SearchX size={28} /> No classrooms match these filters.
-              <button type="button" onClick={() => setFilters(emptyFilters)}>Show all rooms</button>
-            </div>
-          ) : (
-            <ul className="classroom-grid">
-              {visibleClassrooms.map((room) => (
-                <li key={room._id} className="classroom-card">
-                  <RoomCover room={room} />
-                  <h2>
-                    <Link to={`/classrooms/${room._id}`}>{room.name}<ArrowUpRight size={20} /></Link>
-                  </h2>
-                  <p>
-                    <MapPin size={16} /> {room.building}
-                    {room.floor !== undefined && `, floor ${room.floor}`}
-                  </p>
-                  <p><Users size={16} /> {room.capacity} seats</p>
-                  <div className="equipment-tags">
-                    {EQUIPMENT.filter(({ key }) => room.equipment?.[key])
-                      .map(({ key, label }) => <span key={key}>{label}</span>)}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+      {error ? (
+        <Failure
+          message={error}
+          retry={() => {
+            setLoading(true)
+            setError('')
+            setRetry(retry + 1)
+          }}
+        />
+      ) : loading ? (
+        <Skeleton type="grid" count={6} />
+      ) : !visible.length ? (
+        <Empty
+          icon="search"
+          title="No matching classrooms"
+          action={<button onClick={() => setFilters(empty)}>Clear filters</button>}
+        >
+          Try another building or reduce the minimum number of seats.
+        </Empty>
+      ) : (
+        <ul className="classroom-grid" ref={grid}>
+          {visible.map((room) => {
+            const features = EQUIPMENT.filter((e) => room.equipment?.[e.key])
+            return (
+              <li className="classroom-card" key={room._id} data-id={room._id}>
+                <RoomCover room={room} />
+                <h2>
+                  <Link state={{ directory: true }} to={'/classrooms/' + room._id}>
+                    {room.name}
+                    <ArrowUpRight size={20} />
+                  </Link>
+                </h2>
+                <p>
+                  <MapPin size={16} />
+                  {room.building}
+                  {room.floor != null && ' · Floor ' + room.floor}
+                </p>
+                <p>
+                  <Users size={16} />
+                  {room.capacity} seats
+                </p>
+                <div className="equipment-tags">
+                  {features.slice(0, 3).map((e) => (
+                    <span key={e.key}>{e.label}</span>
+                  ))}
+                  {features.length > 3 && (
+                    <span
+                      title={features
+                        .slice(3)
+                        .map((e) => e.label)
+                        .join(', ')}
+                    >
+                      +{features.length - 3}
+                    </span>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </main>
-  );
+  )
 }
-
-export default ClassroomsPage;

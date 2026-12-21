@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, LogIn, Mail, UserRound, UserRoundPlus } from 'lucide-react'
 import AuthAside from './AuthAside'
 
@@ -13,7 +13,7 @@ function Field({ icon: Icon, label, type = 'text', name, ...props }) {
         <Icon size={19} aria-hidden="true" />
         <input type={visible ? 'text' : type} id={name} name={name} required {...props} />
         {isPassword && (
-          <button type="button" aria-label={visible ? 'Hide ' + label.toLowerCase() : 'Show ' + label.toLowerCase()}
+          <button type="button" aria-pressed={visible} aria-controls={name} aria-label={visible ? 'Hide ' + label.toLowerCase() : 'Show ' + label.toLowerCase()}
             onClick={() => setVisible(!visible)}>
             {visible ? <EyeOff size={19} /> : <Eye size={19} />}
           </button>
@@ -24,9 +24,10 @@ function Field({ icon: Icon, label, type = 'text', name, ...props }) {
 }
 
 export default function AuthForm({ signup = false, formData, error, submitting, onSubmit, onChange }) {
+  const { state } = useLocation()
   const Emblem = signup ? UserRoundPlus : LogIn
   return (
-    <main className="auth-page">
+    <main className={'auth-page' + (state?.signedOut ? ' signed-out' : '')}>
       <AuthAside />
       <section className="auth-pane">
         <Link to="/" className="auth-back"><ArrowLeft size={16} /> Back to home</Link>
@@ -34,7 +35,7 @@ export default function AuthForm({ signup = false, formData, error, submitting, 
           <div className="auth-emblem"><Emblem size={26} /></div>
           <h1>{signup ? 'Create your account' : 'Welcome back'}</h1>
           <p>{signup ? 'Create an account to start booking classrooms.' : 'Sign in to manage your classroom bookings.'}</p>
-          <form onSubmit={onSubmit} aria-busy={submitting}>
+          <form onSubmit={onSubmit} aria-describedby={error ? "auth-feedback" : undefined} aria-busy={submitting}>
             <Field icon={UserRound} name="username" label="Username" autoComplete="username"
               placeholder={signup ? 'Choose a username' : 'Enter your username'} value={formData.username} onChange={onChange} />
             {signup && (
@@ -48,10 +49,10 @@ export default function AuthForm({ signup = false, formData, error, submitting, 
               <Field icon={LockKeyhole} name="passwordConf" type="password" label="Confirm password" minLength={6}
                 autoComplete="new-password" placeholder="Repeat your password" value={formData.passwordConf} onChange={onChange} />
             )}
-            {error && <p className="error" role="alert">{error}</p>}
-            <button type="submit" disabled={submitting}>
+            {error && <p className="error" id="auth-feedback" role="alert">{error}</p>}
+            <button type="submit" className={signup ? undefined : 'signin-submit'} disabled={submitting}>
               {submitting ? (
-                <><LoaderCircle className="spinner" size={19} /> {signup ? 'Creating account...' : 'Signing in...'}</>
+                <><LoaderCircle className="spinner" size={19} aria-hidden="true" /> {signup ? 'Creating account...' : 'Signing in...'}</>
               ) : (
                 <>{signup ? 'Create account' : 'Sign in'} <ArrowRight size={19} /></>
               )}

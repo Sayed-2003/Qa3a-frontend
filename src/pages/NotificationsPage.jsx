@@ -1,86 +1,144 @@
-import { loadPageData } from "../utils/requestControl"
-import Loading from "../components/Loading"
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router'
-import { fetchMyNotifications, markNotificationRead, markAllNotificationsRead } from '../services/notificationService'
+import { Link, useSearchParams } from 'react-router'
+import { Bell, CheckCheck, CalendarDays, Video, ClipboardList, Check } from 'lucide-react'
+import {
+  fetchMyNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from '../services/notificationService'
+import { refreshWhenVisible, NOTIFICATION_REFRESH_MS } from '../utils/requestControl'
+import { campusToday, campusNow, dayKey, localTime } from '../utils/campusTime'
+import { Empty, PageHeader, Segments, Skeleton, Failure } from '../components/Workspace'
 
-function NotificationsPage({ user }) {
-  const [notifications, setNotifications] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [message, setMessage] = useState('')
-
+export default function NotificationsPage({ user, unreadCount }) {
+  const [items, setItems] = useState(null)
+  const [total, setTotal] = useState(null)
+  const [params, setParams] = useSearchParams()
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [retry, refresh] = useState(0)
+  const unread = params.get('tab') === 'unread'
   useEffect(() => {
-    return loadPageData(fetchMyNotifications, {
-      onData: (data) => setNotifications(data.notifications),
-      setError: setMessage,
-      setLoading,
-      fallback: "Could not load your notifications",
+    const poll = refreshWhenVisible(fetchMyNotifications, {
+      interval: NOTIFICATION_REFRESH_MS,
+      onData: (data) => {
+        setItems(data.notifications)
+        setTotal(data.unreadCount)
+        setError('')
+      },
+      onError: (err) => setError(err.response?.data?.message || 'Unable to load notifications.'),
     })
-  }, [])
-
-  async function handleRead(oneNotification) {
-    if (oneNotification.isRead) return
+    return poll.stop
+  }, [retry, unreadCount])
+  async function read(item) {
+    if (item?.isRead || saving) return
+    setSaving(true)
     try {
-      const updatedNotification = await markNotificationRead(oneNotification._id)
-      setNotifications(notifications.map((item) => (item._id === updatedNotification._id ? updatedNotification : item)))
+      if (item) await markNotificationRead(item._id)
+      else await markAllNotificationsRead()
+      setTotal((n) => (item ? Math.max(0, n - 1) : 0))
+      setItems((list) => list.map((n) => (!item || item._id === n._id ? { ...n, isRead: true } : n)))
+      setError('')
       window.dispatchEvent(new Event('notifications-changed'))
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not update the notification')
+      setError(err.response?.data?.message || 'Unable to update notifications.')
+    } finally {
+      setSaving(false)
     }
   }
-
-  async function handleReadAll() {
-    try {
-      await markAllNotificationsRead()
-      setNotifications(notifications.map((item) => ({ ...item, isRead: true })))
-      window.dispatchEvent(new Event('notifications-changed'))
-    } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not update the notifications')
-    }
-  }
-
-  if (loading) {
-    return (
-      <div>
-        <h1>Notifications</h1>
-        <Loading />
-      </div>
-    )
-  }
-
+  const count = total ?? unreadCount
+  const visible = (items || []).filter((n) => !unread || !n.isRead)
+  const yesterday = new Date(campusNow().getTime() - 86400000).toISOString().slice(0, 10)
+  const group = (n) =>
+    dayKey(n.createdAt) === campusToday()
+      ? 'Today'
+      : dayKey(n.createdAt) === yesterday
+        ? 'Yesterday'
+        : 'Earlier'
   return (
-    <div>
-      <h1>Notifications</h1>
-      {message && <p>{message}</p>}
-
-      {notifications.some((oneNotification) => !oneNotification.isRead) && (
-        <button onClick={handleReadAll}>Mark all as read</button>
+    <main className="inbox">
+      <PageHeader title="Notifications" description={count + ' unread'}>
+        {count > 0 && (
+          <button disabled={saving} onClick={() => read()}>
+            <CheckCheck size={18} />
+            Mark all as read
+          </button>
+        )}
+      </PageHeader>
+      <Segments
+        label="Notification filter"
+        value={unread ? 'unread' : 'all'}
+        onChange={(tab) => setParams({ tab }, { replace: true })}
+        options={[
+          ['all', 'All'],
+          ['unread', 'Unread'],
+        ]}
+      />
+      {error && <Failure message={error} retry={() => refresh(retry + 1)} />}
+      {!items && !error && <Skeleton />}
+      {items && !visible.length && !error && count > 0 && (
+        <p>Only the latest 50 updates are shown. Older updates are still unread.</p>
       )}
-
-      {notifications.length === 0 ? (
-        <p>You have no notifications yet.</p>
-      ) : (
-        <ul className="notification-list">
-          {notifications.map((oneNotification) => (
-            <li key={oneNotification._id} className={oneNotification.isRead ? '' : 'is-unread'}>
-              <span>{new Date(oneNotification.createdAt).toLocaleString()}: </span>
-              {oneNotification.link && !(user.role === 'student' && oneNotification.link === '/my-bookings') ? (
-                <Link to={oneNotification.link} onClick={() => handleRead(oneNotification)}>{oneNotification.message}</Link>
-              ) : (
-                <span>{oneNotification.message}</span>
-              )}
-              {!oneNotification.isRead && (
-                <>
-                  {' '}
-                  <button onClick={() => handleRead(oneNotification)}>Mark as read</button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+      {items && !visible.length && !error && !count && (
+        <Empty title="You’re all caught up" icon="bell">
+          Booking updates and important announcements will appear here.
+        </Empty>
       )}
-    </div>
+      {['Today', 'Yesterday', 'Earlier'].map((title) => {
+        const list = visible.filter((n) => group(n) === title)
+        return (
+          list.length > 0 && (
+            <section key={title}>
+              <h2>{title}</h2>
+              <ul className="updates">
+                {list.map((n) => {
+                  const link =
+                    n.link?.startsWith('/') &&
+                    !n.link.startsWith('//') &&
+                    !(user.role === 'student' && n.link === '/my-bookings') &&
+                    n.link
+                  const Icon =
+                    link && link.includes('booking')
+                      ? CalendarDays
+                      : link && link.includes('attendance')
+                        ? ClipboardList
+                        : link && link.includes('calls')
+                          ? Video
+                          : Bell
+                  return (
+                    <li key={n._id} className={n.isRead ? '' : 'unread'}>
+                      <Icon size={21} />
+                      <div>
+                        {link ? (
+                          <Link to={link} onClick={() => read(n)}>
+                            {n.message}
+                          </Link>
+                        ) : (
+                          <span>{n.message}</span>
+                        )}
+                        <time dateTime={n.createdAt}>
+                          {title === 'Earlier' && dayKey(n.createdAt) + ' · '}
+                          {localTime(n.createdAt)}
+                        </time>
+                      </div>
+                      {!n.isRead && (
+                        <button
+                          disabled={saving}
+                          aria-label="Mark as read"
+                          title="Mark as read"
+                          onClick={() => read(n)}
+                        >
+                          <Check size={18} />
+                        </button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        )
+      })}
+    </main>
   )
 }
-
-export default NotificationsPage

@@ -1,0 +1,442 @@
+::view-transition-group(*) {
+  animation-duration: var(--shared);
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(root) {
+  animation: exit-page 0.11s var(--ease-exit) both;
+}
+::view-transition-new(root) {
+  animation: rise var(--enter) var(--ease) both;
+}
+::view-transition {
+  pointer-events: none;
+}
+@keyframes exit-page {
+  to {
+    opacity: 0;
+  }
+}
+.rail {
+  view-transition-name: rail;
+}
+::view-transition-group(rail),
+::view-transition-new(rail) {
+  animation: none;
+}
+::view-transition-old(rail) {
+  display: none;
+}
+.app-shell .show-filters {
+  display: none;
+}
+.app-shell .directory .room-filters > label :is(select, input),
+.app-shell .equipment-menu > button {
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+.room-filters > label > svg {
+  left: auto;
+  inset-inline-start: 12px;
+}
+.app-shell .directory .room-filters > label :is(input, select):dir(rtl) {
+  padding-inline: 36px 12px;
+}
+.room-filter-summary button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-shell .room-filter-summary button {
+  font-size: 0.84rem;
+  min-height: 34px;
+}
+.classroom-grid {
+  gap: var(--gap);
+}
+.classroom-card {
+  animation: none;
+}
+.classroom-card:hover {
+  box-shadow: var(--shadow-md);
+}
+.classroom-card h2 svg {
+  transition: transform var(--hover);
+}
+.classroom-card:hover h2 svg {
+  transform: translate(3px, -3px);
+}
+.room-cover {
+  aspect-ratio: 1.83;
+}
+.room-cover .status-tag {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 14px;
+}
+.example-photo {
+  font-size: 0.77rem;
+  background: #09162ec9;
+}
+.equipment-tags span {
+  font-size: 0.8125rem;
+}
+#equipment-options {
+  z-index: var(--menu-layer);
+}
+.room-detail {
+  container-type: inline-size;
+}
+.room-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(370px, 1fr);
+  align-items: start;
+  gap: clamp(22px, 3cqi, 40px);
+}
+.room-columns .room-banner {
+  margin: 0 0 24px;
+  height: auto;
+  aspect-ratio: 1.68;
+  box-shadow: var(--shadow);
+}
+.room-columns h1 {
+  font-size: var(--title);
+  margin: 0;
+}
+.room-columns .section-line {
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+.room-facts,
+.room-facts span,
+.schedule > p,
+.booking-page .hours,
+.facilities li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.room-facts {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.room-facts svg,
+.facilities svg {
+  width: 19px;
+  height: 19px;
+  color: var(--primary);
+}
+.room-columns p,
+.room-facts {
+  color: var(--muted);
+}
+.room-columns h2 {
+  font-size: var(--heading);
+}
+.facilities {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  padding: 0;
+  gap: 10px;
+}
+.facilities li {
+  padding: 12px;
+  background: white;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+.facilities li svg:last-child {
+  margin-inline-start: auto;
+  color: var(--success);
+}
+.facilities li:has([aria-label='Unavailable']),
+.facilities li [aria-label='Unavailable'] {
+  color: var(--muted);
+  background: none;
+}
+.schedule,
+.booking-summary {
+  position: sticky;
+  top: 20px;
+}
+.schedule > p {
+  margin: 8px 0 20px;
+  font-size: 0.92rem;
+}
+.schedule input {
+  margin-top: 6px;
+}
+.schedule h3 {
+  font-size: 1rem;
+  margin: 20px 0 10px;
+}
+.day-track {
+  margin-top: 22px;
+}
+.day-track > div:first-child,
+.schedule-key,
+.free-times {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.day-track > div:first-child {
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+.track {
+  height: 26px;
+  position: relative;
+  background: #e2e7ef;
+  border-radius: 9px;
+  margin: 6px 0 12px;
+}
+.track i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 5px;
+  background: #97dccc;
+}
+.track .taken,
+.schedule-key span:nth-child(2)::before {
+  background: repeating-linear-gradient(125deg, #f3c88d 0 3px, #fff1d9 3px 6px);
+}
+.track .chosen {
+  background: var(--primary);
+  left: 0;
+  width: 100%;
+  transform-origin: left;
+  border-radius: 2px;
+  pointer-events: none;
+  transition: transform 0.22s var(--ease);
+}
+.app-shell .track button {
+  position: absolute;
+  inset-block: -9px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.app-shell .track button::after {
+  content: '';
+  position: absolute;
+  inset: 9px 0;
+  background: #97dccc;
+  border-radius: 6px;
+  transition: background var(--hover);
+}
+.app-shell .track button:hover:not(:disabled),
+.app-shell .track button:active:not(:disabled) {
+  box-shadow: none;
+  background: none;
+  transform: none;
+}
+.track button:hover::after,
+.track button:focus-visible::after {
+  background: #5bc3ac;
+}
+.track b {
+  pointer-events: none;
+}
+.facilities li:has([aria-label='Unavailable']) svg:last-child {
+  color: var(--muted);
+}
+.app-shell .room-filter-summary .clear-filters {
+  margin-left: 0;
+  margin-inline-start: auto;
+}
+.track b {
+  position: absolute;
+  inset-block: -4px;
+  width: 2px;
+  background: var(--ink-900);
+}
+.schedule-key {
+  font-size: 0.81rem;
+  color: var(--muted);
+}
+.schedule-key span::before {
+  content: '';
+  display: inline-block;
+  border-radius: 3px;
+  margin-inline-end: 5px;
+  width: 11px;
+  height: 11px;
+  background: #97dccc;
+}
+.schedule-key span:nth-child(3)::before {
+  background: var(--primary);
+}
+.schedule-key span:nth-child(4)::before {
+  background: #e2e7ef;
+}
+.app-shell .free-times button {
+  padding: 0 12px;
+  flex: 1;
+  border-color: #b3dacc;
+  color: #10664e;
+  background: #ecfaf6;
+}
+.app-shell .free-times button[aria-pressed='true'] {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+.schedule details,
+.booking-summary details {
+  font-size: 0.9rem;
+  color: var(--text-2);
+  margin-top: 14px;
+}
+summary {
+  cursor: pointer;
+}
+.time-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0 12px;
+}
+.schedule > button {
+  width: 100%;
+  min-height: 48px;
+}
+.booking-summary .room-banner {
+  height: 148px;
+  margin-bottom: 16px;
+  box-shadow: none;
+  border-radius: 14px;
+}
+.booking-summary strong {
+  font-size: 1.12rem;
+}
+.app-shell .booking-layout form > p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.hours {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.app-shell .field-error {
+  color: var(--danger);
+  font-size: 0.86rem;
+}
+.receipt {
+  max-width: 660px;
+  text-align: center;
+  margin: 6vh auto;
+  padding: clamp(24px, 6vw, 64px) 24px;
+}
+.receipt h1 {
+  font-size: var(--title);
+}
+.receipt .actions {
+  margin-top: 28px;
+  justify-content: center;
+}
+.receipt-arch {
+  margin: 0 auto 24px;
+  width: 84px;
+  height: 98px;
+  border: 6px solid var(--primary);
+  border-bottom: none;
+  border-radius: 48px 48px 0 0;
+  display: grid;
+  place-items: center;
+  padding-top: 8px;
+  color: var(--success);
+  position: relative;
+  perspective: 280px;
+  animation: arrive 0.3s var(--ease);
+}
+.receipt-arch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  border-radius: 42px 42px 0 0;
+  background: linear-gradient(155deg, #8cdeff, #2460f6);
+  animation: unseal 0.6s 0.18s var(--ease) both;
+  z-index: 1;
+}
+@keyframes unseal {
+  to {
+    transform: rotateY(-118deg);
+  }
+}
+@container (max-width:820px) {
+  .room-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .schedule {
+    position: static;
+  }
+}
+@container (max-width:690px) {
+  .directory > .room-filters {
+    display: none;
+  }
+  .app-shell .show-filters {
+    display: flex;
+    width: 100%;
+  }
+  .filter-sheet.q-dialog {
+    margin: auto 0 0;
+    max-width: none;
+    width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .filter-sheet .room-filters {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .filter-sheet #equipment-options {
+    position: static;
+    width: 100%;
+    box-shadow: none;
+    max-height: 240px;
+    overflow: auto;
+    grid-column: 1/-1;
+  }
+  .filter-sheet .equipment-menu {
+    grid-column: 1/-1;
+  }
+  .app-shell .room-filter-summary button {
+    min-height: 44px;
+  }
+}
+@container (max-width:350px) {
+  .time-fields {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-height: 700px) {
+  .schedule,
+  .booking-summary {
+    position: static;
+  }
+}
+
+.app-shell .schedule .booked-period {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 6px;
+  background: #fff6ea;
+  color: #774014;
+  border-color: #efd5a8;
+}
+html[data-page-motion] .app-shell > :not(nav),
+html[data-page-motion] .page-heading + * {
+  animation: none;
+}

@@ -3,17 +3,60 @@ import { useParams, useNavigate } from 'react-router'
 import { connectSocket } from '../services/callService'
 import VideoTile from '../components/VideoTile'
 import VideoCallChat from '../components/VideoCallChat'
-import { acquireCallMedia, addCallMedia } from '../utils/callMedia'
+import { addCallMedia } from '../utils/callMedia'
+
+import toast from 'react-hot-toast'
+import {
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  Maximize2,
+  Minimize2,
+  Users,
+  MessageSquare,
+  Copy,
+  MonitorUp,
+  MonitorOff,
+  PhoneOff,
+  X,
+} from 'lucide-react'
+import PreJoin from '../components/PreJoin'
+import { Dialog } from '../components/Workspace'
+
+function Elapsed({ since }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const elapsed = Math.max(0, Math.floor((now - Date.parse(since)) / 1000))
+  if (!Number.isFinite(elapsed)) return null
+  return (
+    <time dir="ltr">
+      {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}
+    </time>
+  )
+}
+
+function Control({ icon: Icon, label, children, ...props }) {
+  return (
+    <button type="button" title={label} aria-label={label} {...props}>
+      <Icon size={21} />
+      {children}
+    </button>
+  )
+}
 
 const configuration = {
-  iceServers: [
-    { urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
-  ],
+  iceServers: [{ urls: ['stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }],
   iceCandidatePoolSize: 10,
 }
 
 function findVideoTransceiver(peer) {
-  const videoTransceivers = peer.getTransceivers().filter((oneTransceiver) => oneTransceiver.receiver.track.kind === 'video' && !oneTransceiver.stopped)
+  const videoTransceivers = peer
+    .getTransceivers()
+    .filter((oneTransceiver) => oneTransceiver.receiver.track.kind === 'video' && !oneTransceiver.stopped)
   return videoTransceivers.find((oneTransceiver) => oneTransceiver.mid !== null) || videoTransceivers[0]
 }
 
@@ -23,7 +66,15 @@ function VideoRoomPage({ user }) {
 
   const [localStream, setLocalStream] = useState(null)
   const [remoteUsers, setRemoteUsers] = useState([])
-  const [roomTitle, setRoomTitle] = useState('')
+  const [room, setRoom] = useState(null)
+  const [panel, setPanel] = useState('')
+  const [unread, setUnread] = useState(0)
+  const [retryAllowed, setRetryAllowed] = useState(false)
+  const [full, setFull] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [choosing, setChoosing] = useState(false)
+  const root = useRef(null)
+  const flags = useRef({})
   const [error, setError] = useState('')
   const [micOn, setMicOn] = useState(false)
   const [cameraOn, setCameraOn] = useState(false)
@@ -39,9 +90,49 @@ function VideoRoomPage({ user }) {
   const waitingCandidatesRef = useRef({})
   const screenTrackRef = useRef(null)
 
+  useEffect(() => {
+    const update = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', update)
+    return () => document.removeEventListener('fullscreenchange', update)
+  }, [])
+
+  // Keep presentation metadata out of signaling and separate from track replacement.
+  useEffect(() => {
+    flags.current = { mic: micOn, camera: cameraOn, sharing: !!screenStream }
+    for (const peer of Object.values(peersRef.current)) {
+      const channel = peer.stateChannel
+      if (channel?.readyState === 'open') channel.send(JSON.stringify(flags.current))
+    }
+  }, [micOn, cameraOn, screenStream])
+
+  function attachState(peer, id, channel) {
+    if (channel.label !== 'media-state') return
+    peer.stateChannel = channel
+    channel.onopen = () => channel.send(JSON.stringify(flags.current))
+    channel.onmessage = ({ data }) => {
+      if (peersRef.current[id] !== peer || typeof data !== 'string' || data.length > 128) return
+      try {
+        const { mic, camera, sharing } = JSON.parse(data)
+        if ([mic, camera, sharing].every((v) => typeof v === 'boolean')) {
+          setRemoteUsers((users) =>
+            users.map((u) => (u.socketId === id ? { ...u, mic, camera, sharing } : u)),
+          )
+        }
+      } catch {
+        /* Ignore invalid metadata from an incompatible peer. */
+      }
+    }
+  }
+
   function createPeer(socketId, otherUser) {
     const peer = new RTCPeerConnection(configuration)
 
+    const remote = { socketId, username: otherUser.username, role: otherUser.role, stream: new MediaStream() }
+    setRemoteUsers((users) => [...users.filter((u) => u.socketId !== socketId), remote])
+    peer.ondatachannel = ({ channel }) => attachState(peer, socketId, channel)
+    peer.onconnectionstatechange = () => {
+      if (peer.connectionState === 'failed') setMediaNotice('A participant lost their media connection.')
+    }
     addCallMedia(peer, streamRef.current)
 
     peer.onicecandidate = (event) => {
@@ -51,15 +142,14 @@ function VideoRoomPage({ user }) {
     }
 
     function showTrack(track, isShown) {
-      setRemoteUsers((prev) => {
-        const foundUser = prev.find((oneUser) => oneUser.socketId === socketId)
-        const otherTracks = foundUser ? foundUser.stream.getTracks().filter((oneTrack) => oneTrack.kind !== track.kind) : []
-        const stream = new MediaStream(isShown ? [...otherTracks, track] : otherTracks)
-        return [
-          ...prev.filter((oneUser) => oneUser.socketId !== socketId),
-          { socketId, username: otherUser.username, role: otherUser.role, stream },
-        ]
-      })
+      if (peersRef.current[socketId] !== peer) return
+      setRemoteUsers((users) =>
+        users.map((u) => {
+          if (u.socketId !== socketId) return u
+          const other = u.stream.getTracks().filter((t) => t.kind !== track.kind)
+          return { ...u, stream: new MediaStream(isShown ? [...other, track] : other) }
+        }),
+      )
     }
 
     peer.ontrack = (event) => {
@@ -114,6 +204,7 @@ function VideoRoomPage({ user }) {
 
   async function makeCall(other) {
     const peer = createPeer(other.socketId, other)
+    if (peer.createDataChannel) attachState(peer, other.socketId, peer.createDataChannel('media-state'))
     await sendScreenIfSharing(peer)
     const offer = await peer.createOffer()
     await peer.setLocalDescription(offer)
@@ -142,7 +233,10 @@ function VideoRoomPage({ user }) {
     if (peer && peer.remoteDescription) {
       await peer.addIceCandidate(message.candidate)
     } else {
-      waitingCandidatesRef.current[message.from] = [...(waitingCandidatesRef.current[message.from] || []), message.candidate]
+      waitingCandidatesRef.current[message.from] = [
+        ...(waitingCandidatesRef.current[message.from] || []),
+        message.candidate,
+      ]
     }
   }
 
@@ -150,36 +244,38 @@ function VideoRoomPage({ user }) {
     if (!mediaMode) return
     let leftPage = false
 
-    async function startCall() {
-      const { stream, unavailable } = await acquireCallMedia({
-        mode: mediaMode,
-        mediaDevices: navigator.mediaDevices,
-        createStream: () => new MediaStream(),
-        isCancelled: () => leftPage,
-        onStream: (pendingStream) => { streamRef.current = pendingStream },
-      })
-      if (leftPage) {
-        stream.getTracks().forEach((track) => track.stop())
-        return
-      }
+    function startCall() {
+      const { stream } = mediaMode
       streamRef.current = stream
       setLocalStream(stream)
-      setMicOn(stream.getAudioTracks().length > 0)
-      setCameraOn(stream.getVideoTracks().length > 0)
-      if (unavailable.length) {
-        const devices = unavailable.map((kind) => kind === 'video' ? 'Camera' : 'Microphone').join(' and ')
-        setMediaNotice(`${devices} unavailable. You can still listen, watch and chat.`)
-      } else if (mediaMode === 'none') {
-        setMediaNotice('Joined without a camera or microphone. You can still listen, watch and chat.')
-      }
-
+      setMicOn(!!stream.getAudioTracks().length)
+      setCameraOn(!!stream.getVideoTracks().length)
+      stream.getTracks().forEach((track) => {
+        track.onended = () => {
+          if (leftPage) return
+          if (track.kind === 'audio') setMicOn(false)
+          else setCameraOn(false)
+          setMediaNotice('A device disconnected. You can keep listening and chatting.')
+        }
+      })
       const socket = connectSocket()
       socketRef.current = socket
       setSocket(socket)
 
-      socket.on('connect_error', () => setError('Could not connect to the call server, try to sign in again.'))
+      socket.on('connect_error', () =>
+        setError(
+          socket.active
+            ? 'Unable to reach the call server. Reconnecting…'
+            : 'Unable to connect. Leave and sign in again.',
+        ),
+      )
       socket.on('disconnect', () => {
-        if (!leftPage) setJoined(false)
+        if (!leftPage) {
+          setJoined(false)
+          setError(
+            socket.active ? 'Connection lost. Reconnecting…' : 'Disconnected. Leave and rejoin the class.',
+          )
+        }
       })
 
       socket.on('calling', async (message) => {
@@ -187,15 +283,15 @@ function VideoRoomPage({ user }) {
           if (message.type === 'offer') await handleOffer(message)
           if (message.type === 'answer') await handleAnswer(message)
           if (message.type === 'candidate') await handleCandidate(message)
-        } catch (err) {
-          console.log(err)
+        } catch {
+          setMediaNotice('A media connection failed. Check your connection and rejoin if needed.')
         }
       })
 
       socket.on('user-left', ({ socketId }) => removePeer(socketId))
 
       socket.on('call-ended', () => {
-        alert('The instructor ended the call.')
+        toast('The instructor ended the class.')
         navigate('/calls')
       })
 
@@ -206,14 +302,21 @@ function VideoRoomPage({ user }) {
         setRemoteUsers([])
         socket.emit('join-room', { roomId }, async (response) => {
           if (leftPage) return
-          if (response.message) return setError(response.message)
-          setRoomTitle(response.room.title)
+          if (response.message) {
+            setRetryAllowed(true)
+            setError(response.message)
+            return
+          }
+          setRetryAllowed(false)
+          setRoom(response.room)
+          setError('')
           setJoined(true)
           for (const other of response.others) {
+            if (leftPage || !socket.connected) break
             try {
               await makeCall(other)
-            } catch (err) {
-              console.log(err)
+            } catch {
+              setMediaNotice('A media connection failed. Check your connection and rejoin if needed.')
             }
           }
         })
@@ -231,7 +334,8 @@ function VideoRoomPage({ user }) {
       Object.values(peersRef.current).forEach((peer) => peer.close())
       peersRef.current = {}
       waitingCandidatesRef.current = {}
-      if (socketRef.current) socketRef.current.disconnect()
+      socketRef.current?.removeAllListeners()
+      socketRef.current?.disconnect()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, mediaMode])
@@ -256,8 +360,8 @@ function VideoRoomPage({ user }) {
     for (const [socketId, peer] of Object.entries(peersRef.current)) {
       try {
         await sendVideoTrack(socketId, peer, cameraTrack)
-      } catch (err) {
-        console.log(err)
+      } catch {
+        setMediaNotice('Unable to update video for a participant. Try sharing again.')
       }
     }
   }
@@ -265,11 +369,21 @@ function VideoRoomPage({ user }) {
   async function handleShareScreen() {
     if (screenTrackRef.current) return stopScreenShare()
 
+    if (choosing) return
+    const source = streamRef.current
+    setChoosing(true)
+    setMediaNotice('')
     let displayStream
     try {
       displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true })
     } catch {
       setMediaNotice('Screen sharing was cancelled or is not allowed in this browser.')
+      return
+    } finally {
+      setChoosing(false)
+    }
+    if (streamRef.current !== source) {
+      displayStream.getTracks().forEach((t) => t.stop())
       return
     }
 
@@ -280,72 +394,224 @@ function VideoRoomPage({ user }) {
     for (const [socketId, peer] of Object.entries(peersRef.current)) {
       try {
         await sendVideoTrack(socketId, peer, screenTrack)
-      } catch (err) {
-        console.log(err)
+      } catch {
+        setMediaNotice('Unable to update video for a participant. Try sharing again.')
       }
     }
   }
 
-  function handleLeave() {
-    if (user.role === 'instructor' && !window.confirm('Leaving will end the call for all students. Continue?')) return
-    navigate('/calls')
-  }
+  if (!mediaMode) return <PreJoin user={user} roomId={roomId} join={setMediaMode} />
 
-  if (error) {
-    return (
-      <div>
-        <h1>Video Call</h1>
-        <p className='error'>{error}</p>
-        <button onClick={() => navigate('/calls')}>Back to calls</button>
-      </div>
-    )
+  const info = room || mediaMode.room
+  const host = !!room && user.role === 'instructor' && info?.instructorName === user.username
+  const count = remoteUsers.length + 1
+  const presenter = screenStream ? 'local' : remoteUsers.find((u) => u.sharing)?.socketId
+  const cols = Math.ceil(Math.sqrt(count))
+  const micLabel = !localStream?.getAudioTracks().some((t) => t.readyState === 'live')
+    ? 'No microphone'
+    : micOn
+      ? 'Mute'
+      : 'Unmute'
+  const cameraLabel = !localStream?.getVideoTracks().some((t) => t.readyState === 'live')
+    ? 'No camera'
+    : cameraOn
+      ? 'Turn off camera'
+      : 'Turn on camera'
+  function toggle(name) {
+    if (name === 'chat') setUnread(0)
+    setPanel(panel === name ? '' : name)
   }
-
-  if (!mediaMode) {
-    return (
-      <main className='center-card'>
-        <h1>Join video call</h1>
-        <p>Choose how to join. You can listen, watch, and chat even without a camera or microphone.</p>
-        <button type='button' onClick={() => setMediaMode('available')}>Join with available devices</button>{' '}
-        <button type='button' onClick={() => setMediaMode('none')}>Join without camera or microphone</button>{' '}
-        <button type='button' onClick={() => navigate('/calls')}>Back to calls</button>
-      </main>
-    )
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(location.href)
+      toast.success('Class link copied')
+    } catch {
+      setMediaNotice('Copy the meeting link from your address bar to invite your class.')
+    }
+  }
+  async function fullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await root.current.requestFullscreen()
+    } catch {
+      setMediaNotice('Fullscreen is unavailable.')
+    }
   }
 
   return (
-    <div>
-      <h1>{roomTitle || 'Joining...'}</h1>
-      <p>Room code: <code>{roomId}</code></p>
-      {mediaNotice && <p role='status'>{mediaNotice}</p>}
-      {mediaMode === 'available' && !localStream && (
-        <button type='button' onClick={() => setMediaMode('none')}>Continue without camera or microphone</button>
-      )}
-
-      <div className='video-call-layout'>
-        <div>
-          <div className='video-grid'>
-            {screenStream && <VideoTile stream={screenStream} name='Your screen (everyone sees this)' muted />}
-            {!screenStream && localStream?.getVideoTracks().length > 0 && <VideoTile stream={localStream} name={`${user.username} (you)`} muted />}
-            {remoteUsers.map((oneUser) => (
-              <VideoTile key={oneUser.socketId} stream={oneUser.stream} name={`${oneUser.username} (${oneUser.role})`} />
-            ))}
-          </div>
-
-          {remoteUsers.length === 0 && <p>Waiting for others to join...</p>}
-
-          <div className='call-controls'>
-            <button onClick={handleToggleMic} disabled={!localStream?.getAudioTracks().length}>{localStream && !localStream.getAudioTracks().length ? 'No microphone' : micOn ? 'Mute' : 'Unmute'}</button>
-            <button onClick={handleToggleCamera} disabled={!localStream?.getVideoTracks().length}>{localStream && !localStream.getVideoTracks().length ? 'No camera' : cameraOn ? 'Camera Off' : 'Camera On'}</button>
-            {navigator.mediaDevices?.getDisplayMedia && (
-              <button onClick={handleShareScreen} disabled={!joined}>{screenStream ? 'Stop sharing' : 'Share screen'}</button>
-            )}
-            <button className='btn-danger' onClick={handleLeave}>{user.role === 'instructor' ? 'End Call' : 'Leave'}</button>
-          </div>
+    <main
+      ref={root}
+      className="meeting"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setPanel('')
+      }}
+    >
+      <header>
+        <span className={joined ? 'live-dot' : ''}>{joined ? 'Live' : error ? 'Offline' : 'Joining…'}</span>
+        <h1>{info?.title || 'Video class'}</h1>
+        {joined && <Elapsed since={info?.createdAt} />}
+        <Control icon={Copy} label="Copy class link" onClick={copyLink}>
+          <code dir="ltr" title={roomId}>
+            {roomId}
+          </code>
+        </Control>
+        {document.fullscreenEnabled && (
+          <Control
+            icon={full ? Minimize2 : Maximize2}
+            label={full ? 'Exit fullscreen' : 'Fullscreen'}
+            onClick={fullscreen}
+          />
+        )}
+      </header>
+      {(error || mediaNotice) && (
+        <div className="meeting-notice" role="status">
+          {error || mediaNotice}
+          {retryAllowed && (
+            <button
+              onClick={() => {
+                setRetryAllowed(false)
+                setError('')
+                socket.disconnect().connect()
+              }}
+            >
+              Retry joining
+            </button>
+          )}
+          {!error && <Control icon={X} label="Dismiss" onClick={() => setMediaNotice('')} />}
         </div>
-        <VideoCallChat socket={socket} joined={joined} user={user} />
+      )}
+      <div className="meeting-body">
+        <div
+          className={'stage' + (presenter ? ' sharing' : '')}
+          style={{
+            '--cols': cols,
+            '--rows': Math.ceil(count / cols),
+            '--people': presenter && !screenStream ? count - 1 : count,
+          }}
+        >
+          {screenStream && (
+            <VideoTile
+              key="share"
+              stream={screenStream}
+              muted
+              name="You’re sharing your screen"
+              presenting
+              camera
+            />
+          )}
+          <VideoTile
+            key="me"
+            stream={localStream}
+            camera={cameraOn}
+            mic={micOn}
+            muted
+            name={user.username + ' (you)'}
+            pip={!!presenter}
+          />
+          {remoteUsers.map((u) => (
+            <VideoTile
+              key={u.socketId}
+              stream={u.stream}
+              name={u.username}
+              mic={u.mic}
+              presenting={presenter === u.socketId}
+              pip={!!presenter && presenter !== u.socketId}
+              camera={u.sharing || (u.camera !== false && !!u.stream.getVideoTracks().length)}
+            />
+          ))}
+        </div>
+        <aside className="meeting-side" hidden={!panel}>
+          <header>
+            <h2>{panel === 'chat' ? 'Class chat' : 'Participants (' + count + ')'}</h2>
+            <Control icon={X} label="Close panel" onClick={() => setPanel('')} />
+          </header>
+          {panel === 'people' && (
+            <ul>
+              {[
+                { socketId: 'me', username: user.username + ' (you)', role: user.role, mic: micOn },
+                ...remoteUsers,
+              ].map((u) => (
+                <li key={u.socketId}>
+                  <span>
+                    {u.username} · {u.role}
+                  </span>
+                  {u.mic === false && <MicOff aria-label="Muted" size={16} />}
+                </li>
+              ))}
+            </ul>
+          )}
+          <VideoCallChat
+            socket={socket}
+            joined={joined}
+            user={user}
+            open={panel === 'chat'}
+            onUnread={setUnread}
+          />
+        </aside>
       </div>
-    </div>
+      <footer>
+        <Control
+          icon={micOn ? Mic : MicOff}
+          label={micLabel}
+          aria-pressed={micOn}
+          onClick={handleToggleMic}
+          disabled={micLabel === 'No microphone'}
+        />
+        <Control
+          icon={cameraOn ? Video : VideoOff}
+          label={cameraLabel}
+          aria-pressed={cameraOn}
+          onClick={handleToggleCamera}
+          disabled={cameraLabel === 'No camera'}
+        />
+        {navigator.mediaDevices?.getDisplayMedia && (
+          <Control
+            icon={screenStream ? MonitorOff : MonitorUp}
+            label={screenStream ? 'Stop sharing' : 'Share screen'}
+            aria-pressed={!!screenStream}
+            onClick={handleShareScreen}
+            disabled={!joined || choosing}
+          >
+            {screenStream && <span>Stop sharing</span>}
+          </Control>
+        )}
+        <Control
+          icon={Users}
+          label="Participants"
+          aria-expanded={panel === 'people'}
+          onClick={() => toggle('people')}
+        >
+          {count}
+        </Control>
+        <Control
+          icon={MessageSquare}
+          label="Class chat"
+          aria-expanded={panel === 'chat'}
+          onClick={() => toggle('chat')}
+        >
+          {unread > 0 && <b>{unread}</b>}
+        </Control>
+        <Control
+          icon={PhoneOff}
+          className="end-call"
+          label={host ? 'End class' : 'Leave'}
+          onClick={() => (host ? setConfirm(true) : navigate('/calls'))}
+        >
+          <span>{host ? 'End class' : 'Leave'}</span>
+        </Control>
+      </footer>
+      {confirm && (
+        <Dialog title="End class for everyone?" onClose={() => setConfirm(false)}>
+          <p>Leaving as the host will disconnect everyone in this class.</p>
+          <div className="actions">
+            <button onClick={() => setConfirm(false)}>Stay</button>
+            <button className="btn-danger" onClick={() => navigate('/calls')}>
+              End class
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </main>
   )
 }
 
