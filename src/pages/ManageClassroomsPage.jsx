@@ -1,5 +1,5 @@
 import Loading from "../components/Loading"
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router"
 import toast from "react-hot-toast";
 import {
@@ -8,6 +8,7 @@ import {
   getClassrooms,
   setClassroomStatus,
   updateClassroom,
+  uploadClassroomImage,
 } from "../services/classroomService";
 import { EQUIPMENT } from "../utils/equipment";
 
@@ -36,6 +37,9 @@ function ManageClassroomsPage() {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const imageInputRef = useRef(null);
 
   useEffect(() => {
     async function loadClassrooms() {
@@ -66,6 +70,9 @@ function ManageClassroomsPage() {
   function resetForm() {
     setForm(emptyForm);
     setEditingId(null);
+    setImageFile(null);
+    setUploadProgress(0);
+    if (imageInputRef.current) imageInputRef.current.value = "";
   }
 
   function startEdit(room) {
@@ -80,6 +87,14 @@ function ManageClassroomsPage() {
       description: room.description || "",
       equipment: { ...emptyEquipment, ...room.equipment },
     });
+    setImageFile(null);
+    setUploadProgress(0);
+    if (imageInputRef.current) imageInputRef.current.value = "";
+  }
+
+  function handleImageFileChange(event) {
+    setImageFile(event.target.files?.[0] || null);
+    setUploadProgress(0);
   }
 
   async function handleSubmit(event) {
@@ -91,13 +106,15 @@ function ManageClassroomsPage() {
       name: form.name,
       building: form.building,
       capacity: Number(form.capacity),
-      image: form.image,
       description: form.description,
       equipment: form.equipment,
     };
     if (form.floor !== "") payload.floor = Number(form.floor);
 
     try {
+      payload.image = imageFile
+        ? (await uploadClassroomImage(imageFile, setUploadProgress)).url
+        : form.image.trim();
       if (editingId) {
         const updated = await updateClassroom(editingId, payload);
         setClassrooms(classrooms.map((room) => (room._id === editingId ? updated : room)));
@@ -207,6 +224,19 @@ function ManageClassroomsPage() {
             value={form.image}
             onChange={handleChange}
           />
+        </div>
+        <div>
+          <label htmlFor="image-file">Upload image:</label>
+          <input
+            ref={imageInputRef}
+            type="file"
+            id="image-file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={saving}
+            onChange={handleImageFileChange}
+          />
+          {imageFile && <small>{imageFile.name} will replace the image URL when saved.</small>}
+          {saving && imageFile && <small>Uploading image: {uploadProgress}%</small>}
         </div>
         <div>
           <label htmlFor="description">Description:</label>

@@ -38,6 +38,18 @@ async function deleteClassroom(id) {
   return response.data
 }
 
+async function uploadClassroomImage(file, onProgress) {
+  const data = new FormData()
+  data.append("image", file)
+  const response = await api.post("/uploads/classroom-image", data, {
+    onUploadProgress: (event) => {
+      if (!event.total || !onProgress) return
+      onProgress(Math.round((event.loaded / event.total) * 100))
+    },
+  })
+  return response.data
+}
+
 export {
   deleteClassroom,
   getClassrooms,
@@ -46,4 +58,5 @@ export {
   createClassroom,
   updateClassroom,
   setClassroomStatus,
+  uploadClassroomImage,
 };
