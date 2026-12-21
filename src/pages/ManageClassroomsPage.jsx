@@ -1,7 +1,11 @@
-import Loading from "../components/Loading"
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router"
-import toast from "react-hot-toast";
+import { useState, useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { Plus, Monitor, Presentation, Projector, Snowflake, SquarePen, ImagePlus } from 'lucide-react'
+import { PageHeader, Status, Segments } from '../components/Workspace'
+import RoomCover from '../components/RoomCover'
+import { EQUIPMENT } from '../utils/equipment'
+import { getAllBookings } from '../services/bookingService'
+import { bookingState } from '../utils/campusTime'
 import {
   createClassroom,
   deleteClassroom,
@@ -9,329 +13,339 @@ import {
   setClassroomStatus,
   updateClassroom,
   uploadClassroomImage,
-} from "../services/classroomService";
-import { EQUIPMENT } from "../utils/equipment";
+} from '../services/classroomService'
+import { Table, Records, Filters, Sheet } from '../admin/ui'
+import { matches, distinct } from '../admin/data'
 
-const emptyEquipment = Object.fromEntries(EQUIPMENT.map(({ key }) => [key, false]));
-
-const emptyForm = {
-  name: "",
-  building: "",
-  floor: "",
-  capacity: "",
-  image: "",
-  description: "",
-  equipment: emptyEquipment,
-};
-
-function getErrorMessage(err, fallback) {
-  const data = err?.response?.data;
-  if (data?.error) return `${data.message || fallback}: ${data.error}`;
-  return data?.message || fallback;
+const icons = {
+  projector: Projector,
+  computers: Monitor,
+  whiteboard: SquarePen,
+  ac: Snowflake,
+  smartBoard: Presentation,
 }
-
-function ManageClassroomsPage() {
-  const [classrooms, setClassrooms] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [form, setForm] = useState(emptyForm);
-  const [editingId, setEditingId] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState("");
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const imageInputRef = useRef(null);
-
-  useEffect(() => () => {
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-  }, [imagePreview]);
-
-  useEffect(() => {
-    async function loadClassrooms() {
-      try {
-        setClassrooms(await getClassrooms());
-      } catch (err) {
-        setError(getErrorMessage(err, "Unable to load classrooms."));
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    loadClassrooms();
-  }, []);
-
-  function handleChange(event) {
-    setError("");
-    setForm({ ...form, [event.target.name]: event.target.value });
-  }
-
-  function handleEquipmentChange(event) {
-    setForm({
-      ...form,
-      equipment: { ...form.equipment, [event.target.name]: event.target.checked },
-    });
-  }
-
-  function resetForm() {
-    setForm(emptyForm);
-    setEditingId(null);
-    setImageFile(null);
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-    setImagePreview("");
-    setUploadProgress(0);
-    if (imageInputRef.current) imageInputRef.current.value = "";
-  }
-
-  function startEdit(room) {
-    setError("");
-    setEditingId(room._id);
-    setForm({
-      name: room.name,
-      building: room.building,
-      floor: room.floor === undefined ? "" : String(room.floor),
-      capacity: String(room.capacity),
-      image: room.image || "",
-      description: room.description || "",
-      equipment: { ...emptyEquipment, ...room.equipment },
-    });
-    setImageFile(null);
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-    setImagePreview("");
-    setUploadProgress(0);
-    if (imageInputRef.current) imageInputRef.current.value = "";
-  }
-
-  function handleImageFileChange(event) {
-    const file = event.target.files?.[0] || null;
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-    setImageFile(file);
-    setImagePreview(file ? URL.createObjectURL(file) : "");
-    setUploadProgress(0);
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setError("");
-    setSaving(true);
-
-    const payload = {
-      name: form.name,
-      building: form.building,
-      capacity: Number(form.capacity),
-      description: form.description,
-      equipment: form.equipment,
-    };
-    if (form.floor !== "") payload.floor = Number(form.floor);
-
-    try {
-      payload.image = imageFile
-        ? (await uploadClassroomImage(imageFile, setUploadProgress)).url
-        : form.image.trim();
-      if (editingId) {
-        const updated = await updateClassroom(editingId, payload);
-        setClassrooms(classrooms.map((room) => (room._id === editingId ? updated : room)));
-        toast.success(`${updated.name} updated.`);
-      } else {
-        const created = await createClassroom(payload);
-        setClassrooms([...classrooms, created]);
-        toast.success(`${created.name} added.`);
-      }
-      resetForm();
-    } catch (err) {
-      const message = getErrorMessage(err, "Unable to save the classroom.");
-      setError(message);
-      toast.error(message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleToggleMaintenance(room) {
-    setError("");
-    const nextStatus = room.status === "maintenance" ? "active" : "maintenance";
-
-    try {
-      const updated = await setClassroomStatus(room._id, nextStatus);
-      setClassrooms(classrooms.map((item) => (item._id === room._id ? updated : item)));
-      toast.success(`${updated.name} is now ${updated.status}.`);
-    } catch (err) {
-      const message = getErrorMessage(err, "Unable to change the classroom status.");
-      setError(message);
-      toast.error(message);
-    }
-  }
-
-  async function handleDelete(room) {
-    if (!window.confirm(`Delete ${room.name}? This cannot be undone.`)) return
-    setError("")
-
-    try {
-      await deleteClassroom(room._id)
-      setClassrooms(classrooms.filter((item) => item._id !== room._id))
-      if (editingId === room._id) resetForm()
-      toast.success(`${room.name} deleted.`)
-    } catch (err) {
-      const message = getErrorMessage(err, "Unable to delete the classroom.")
-      setError(message)
-      toast.error(message)
-    }
-  }
-
+const equipment = (r) =>
+  EQUIPMENT.filter((e) => r.equipment?.[e.key])
+    .map((e) => e.label)
+    .join(' · ')
+function Room({ room: r, children }) {
   return (
-    <main>
-      <h1>Manage Classrooms</h1>
-
-      <h2>{editingId ? "Edit classroom" : "Add classroom"}</h2>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="name">Name:</label>
-          <input
-            type="text"
-            id="name"
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor="building">Building:</label>
-          <input
-            type="text"
-            id="building"
-            name="building"
-            value={form.building}
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor="floor">Floor:</label>
-          <input
-            type="number"
-            id="floor"
-            name="floor"
-            value={form.floor}
-            onChange={handleChange}
-          />
-        </div>
-        <div>
-          <label htmlFor="capacity">Capacity:</label>
-          <input
-            type="number"
-            min="1"
-            id="capacity"
-            name="capacity"
-            value={form.capacity}
-            onChange={handleChange}
-            required
-          />
-        </div>
-        <div>
-          <label htmlFor="image-file">Classroom image:</label>
-          {(imagePreview || form.image) && (
-            <img
-              src={imagePreview || form.image}
-              alt={imagePreview ? "Selected classroom" : "Current classroom"}
-              style={{ width: "100%", maxWidth: "220px", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: "10px" }}
-            />
-          )}
-          <input
-            ref={imageInputRef}
-            type="file"
-            id="image-file"
-            accept="image/jpeg,image/png,image/webp"
-            disabled={saving}
-            onChange={handleImageFileChange}
-          />
-          {imageFile && <small>{imageFile.name} will be used when saved.</small>}
-          {saving && imageFile && <small>Uploading image: {uploadProgress}%</small>}
-        </div>
-        <div>
-          <label htmlFor="description">Description:</label>
-          <textarea
-            id="description"
-            name="description"
-            value={form.description}
-            onChange={handleChange}
-          />
-        </div>
-        <fieldset>
-          <legend>Equipment</legend>
-          {EQUIPMENT.map(({ key, label }) => (
-            <label key={key}>
-              <input
-                type="checkbox"
-                name={key}
-                checked={Boolean(form.equipment[key])}
-                onChange={handleEquipmentChange}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <div>
-          <button disabled={saving}>
-            {saving ? "Saving..." : editingId ? "Save changes" : "Add classroom"}
-          </button>
-          {editingId && (
-            <button type="button" onClick={resetForm}>
-              Cancel edit
-            </button>
-          )}
-        </div>
-      </form>
-
-      {error && <p className="error">{error}</p>}
-
-      <h2>All classrooms</h2>
-      {loading && <Loading />}
-      {!loading && classrooms.length === 0 && <p>No classrooms yet.</p>}
-      {classrooms.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Building</th>
-              <th>Floor</th>
-              <th>Capacity</th>
-              <th>Equipment</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {classrooms.map((room) => (
-              <tr key={room._id}>
-                <td>{room.name}</td>
-                <td>{room.building}</td>
-                <td>{room.floor ?? "-"}</td>
-                <td>{room.capacity}</td>
-                <td>
-                  {EQUIPMENT.filter(({ key }) => room.equipment?.[key])
-                    .map(({ label }) => label)
-                    .join(", ") || "None"}
-                </td>
-                <td><span className={`badge badge--${room.status}`}>{room.status}</span></td>
-                <td>
-                  <button type="button" onClick={() => startEdit(room)}>
-                    Edit
-                  </button>
-                  <button type="button" onClick={() => handleToggleMaintenance(room)}>
-                    {room.status === "maintenance" ? "Set active" : "Set maintenance"}
-                  </button>
-                  <Link to={`/admin/classrooms/${room._id}/qr`}>QR code</Link>
-                  <button type="button" className="btn-danger" onClick={() => handleDelete(room)}>
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </main>
-  );
+    <article className="ad-room">
+      <RoomCover room={r} />
+      <div>
+        <h3>{r.name || 'Classroom preview'}</h3>
+        <p>
+          {r.building || 'Building'} {r.floor !== '' && r.floor != null && ' · Floor ' + r.floor} ·{' '}
+          {r.capacity || '—'} seats
+        </p>
+        <small>{equipment(r) || 'No equipment listed'}</small>
+        {children}
+      </div>
+    </article>
+  )
 }
 
-export default ManageClassroomsPage;
+function Editor({ room, close, update }) {
+  const [form, set] = useState(() => ({
+    name: room.name || '',
+    capacity: room.capacity || '',
+    building: room.building || '',
+    floor: room.floor ?? '',
+    image: room.image || '',
+    equipment: room.equipment || {},
+    description: room.description || '',
+  }))
+  const [file, upload] = useState(null),
+    [preview, show] = useState(''),
+    [error, fail] = useState(''),
+    [progress, track] = useState(0),
+    [dirty, mark] = useState(false)
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview)
+    },
+    [preview],
+  )
+  function change(k, v) {
+    set({ ...form, [k]: v })
+    mark(true)
+  }
+  function field(k) {
+    return { value: form[k], onChange: (e) => change(k, e.target.value) }
+  }
+  function photo(f) {
+    if (f && (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type) || f.size > 5 * 1024 * 1024)) {
+      fail('Choose a JPEG, PNG or WebP up to 5 MB.')
+      return
+    }
+    fail('')
+    upload(f)
+    show(f ? URL.createObjectURL(f) : '')
+    change('image', '')
+    track(0)
+  }
+  async function save() {
+    if (error) throw Error(error)
+    const data = {
+      ...form,
+      capacity: Number(form.capacity),
+      floor: form.floor === '' ? null : Number(form.floor),
+    }
+    if (file) data.image = (await uploadClassroomImage(file, track)).url
+    update(room._id ? await updateClassroom(room._id, data) : await createClassroom(data))
+  }
+  return (
+    <Sheet
+      title={room._id ? 'Edit classroom' : 'Add classroom'}
+      save={save}
+      dirty={dirty}
+      disabled={!!error}
+      label={room._id ? 'Save changes' : 'Add classroom'}
+      close={close}
+      success="Classroom saved."
+    >
+      <Room room={{ ...form, status: room.status || 'active', image: preview || form.image }} />
+      <div className="ad-fields">
+        <label>
+          Classroom name *<input required {...field('name')} />
+        </label>
+        <label>
+          Building *<input required {...field('building')} />
+        </label>
+        <label>
+          Floor
+          <input type="number" {...field('floor')} />
+        </label>
+        <label>
+          Capacity *<input type="number" required min={1} {...field('capacity')} />
+        </label>
+      </div>
+      <label
+        className="ad-upload"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          if (e.dataTransfer.files.length) photo(e.dataTransfer.files[0])
+        }}
+      >
+        <ImagePlus /> Drop or choose a photo · 5 MB max
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => {
+            if (e.target.files.length) photo(e.target.files[0])
+            e.target.value = ''
+          }}
+        />
+      </label>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {(file || form.image || error) && (
+        <button type="button" onClick={() => photo(null)}>
+          Remove photo
+        </button>
+      )}
+      {file && (
+        <small>
+          {file.name} {progress > 0 && ' · Uploaded ' + progress + '%'}
+        </small>
+      )}
+      <label>
+        Description
+        <textarea {...field('description')} />
+      </label>
+      <strong>Equipment</strong>
+      <div className="ad-tabs">
+        {EQUIPMENT.map(({ key, label }) => {
+          const Icon = icons[key]
+          return (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={!!form.equipment[key]}
+              onClick={() => change('equipment', { ...form.equipment, [key]: !form.equipment[key] })}
+            >
+              <Icon size={16} />
+              {label}
+            </button>
+          )
+        })}
+      </div>
+    </Sheet>
+  )
+}
+async function upcoming() {
+  const lists = await Promise.all([getAllBookings('approved'), getAllBookings('pending')])
+  return lists.flat().filter((b) => bookingState(b) !== 'Completed')
+}
+export default function ManageClassroomsPage() {
+  const [params, replace] = useSearchParams()
+  const [f, filter] = useState({ status: params.get('status') }),
+    [view, toggle] = useState('grid')
+  const [editing, edit] = useState(null),
+    [choice, ask] = useState(null)
+  const id = editing || params.get('edit') || (params.has('new') ? 'new' : null)
+  function close() {
+    edit(null)
+    ask(null)
+    if (params.has('edit') || params.has('new')) replace({}, { replace: true })
+  }
+  const changing = choice?.room,
+    remove = choice?.action === 'Delete',
+    maintenance = changing?.status === 'active'
+  function actions(r) {
+    return (
+      <div className="ad-room-actions">
+        <button onClick={() => edit(r._id)}>Edit</button>
+        <Link to={'/admin/classrooms/' + r._id + '/qr'}>QR code</Link>
+        <button
+          onClick={() => ask({ room: r, action: r.status === 'active' ? 'Set maintenance' : 'Restore room' })}
+        >
+          {r.status === 'active' ? 'Maintenance' : 'Restore'}
+        </button>
+        <button className="btn-danger" onClick={() => ask({ room: r, action: 'Delete' })}>
+          Delete
+        </button>
+      </div>
+    )
+  }
+  return (
+    <main className="ad">
+      <PageHeader title="Manage Classrooms" description="Update campus spaces, equipment and room access.">
+        <button className="btn-primary" onClick={() => edit('new')}>
+          <Plus size={18} />
+          Add classroom
+        </button>
+      </PageHeader>
+      <Records load={getClassrooms}>
+        {(rooms, set) => {
+          const visible = rooms.filter(
+            (r) =>
+              matches(f.q, r.name, equipment(r), r.building) &&
+              (!f.status || r.status === f.status) &&
+              (!f.building || r.building === f.building),
+          )
+          const room = id === 'new' ? {} : rooms.find((r) => r._id === id)
+          function update(saved) {
+            set(
+              rooms.some((r) => r._id === saved._id)
+                ? rooms.map((r) => (r._id === saved._id ? saved : r))
+                : [saved, ...rooms],
+            )
+          }
+          const active = rooms.filter((r) => r.status === 'active').length
+          return (
+            <>
+              <div className="ad-line">
+                <strong>
+                  {rooms.length} rooms · {active} active · {rooms.length - active} under maintenance
+                </strong>
+                <Segments
+                  label="Classroom view"
+                  options={[
+                    ['grid', 'Grid'],
+                    ['table', 'Table'],
+                  ]}
+                  value={view}
+                  onChange={toggle}
+                />
+              </div>
+              <Filters
+                value={f}
+                onChange={filter}
+                placeholder="Name, building or equipment"
+                options={[
+                  ['building', 'All buildings', distinct(rooms.map((r) => r.building))],
+                  ['status', 'All statuses', ['active', 'maintenance']],
+                ]}
+              />
+              <Table
+                label="classrooms"
+                empty={rooms.length ? 'No matching classrooms' : 'No classrooms yet'}
+                hint={
+                  rooms.length
+                    ? 'Try a different building or room status.'
+                    : 'Use Add classroom to register a campus space.'
+                }
+                rows={visible}
+                card={
+                  view === 'grid'
+                    ? (r) => (
+                        <Room key={r._id} room={r}>
+                          {actions(r)}
+                        </Room>
+                      )
+                    : null
+                }
+                columns={[
+                  [
+                    'Classroom',
+                    (r) => (
+                      <div className="ad-thumb">
+                        <RoomCover room={r} />
+                        {r.name}
+                      </div>
+                    ),
+                    (r) => r.name,
+                  ],
+                  [
+                    'Location',
+                    (r) => r.building + (r.floor != null ? ' · ' + r.floor : ''),
+                    (r) => r.building,
+                  ],
+                  ['Seats', (r) => r.capacity, (r) => r.capacity],
+                  ['Equipment', equipment],
+                  ['Status', (r) => <Status value={r.status} />, (r) => r.status],
+                  ['Actions', actions],
+                ]}
+              />
+              {id && !room && <p role="alert">Classroom unavailable.</p>}
+              {room && <Editor room={room} close={close} update={update} />}
+              {choice && (
+                <Sheet
+                  confirm
+                  danger={remove}
+                  title={choice.action + '?'}
+                  label={choice.action}
+                  close={close}
+                  success={remove ? 'Classroom deleted.' : 'Room status updated.'}
+                  save={async () => {
+                    if (remove) {
+                      await deleteClassroom(changing._id)
+                      set(rooms.filter((r) => r !== changing))
+                    } else
+                      update(await setClassroomStatus(changing._id, maintenance ? 'maintenance' : 'active'))
+                  }}
+                >
+                  <strong>
+                    {changing.name} · {changing.building}
+                  </strong>
+                  <p>
+                    {remove
+                      ? 'Deletion is permanent. Upcoming bookings may prevent deletion.'
+                      : maintenance
+                        ? 'New bookings and check-ins will be blocked. Existing requests are not cancelled.'
+                        : 'This room will reopen for bookings.'}
+                  </p>
+                  {maintenance && (
+                    <Records load={upcoming}>
+                      {(list) => (
+                        <p>
+                          {list.filter((b) => b.classroom?._id === changing._id).length} current or upcoming
+                          approved and pending bookings.
+                        </p>
+                      )}
+                    </Records>
+                  )}
+                </Sheet>
+              )}
+            </>
+          )
+        }}
+      </Records>
+    </main>
+  )
+}

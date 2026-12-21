@@ -1,10 +1,9 @@
-import Loading from '../components/Loading'
+import AdminDashboard from '../admin/AdminDashboard'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
 import {
   ArrowRight,
   Bell,
-  Building2,
   CalendarCheck,
   CalendarDays,
   Hourglass,
@@ -13,8 +12,7 @@ import {
   DoorOpen,
   Clock3,
 } from 'lucide-react'
-import { getMyBookings, getAllBookings } from '../services/bookingService'
-import { getClassrooms } from '../services/classroomService'
+import { getMyBookings } from '../services/bookingService'
 import { loadPageData } from '../utils/requestControl'
 import { TIME_ZONE_LABEL, bookingState, campusTimestamp, campusNow, campusToday } from '../utils/campusTime'
 
@@ -22,10 +20,6 @@ import { Skeleton, Failure, Illustration, Status } from '../components/Workspace
 import { useCampusMinute } from '../utils/useSchedule'
 import { formatDay } from '../utils/bookingTime'
 import RoomCover from '../components/RoomCover'
-
-function formatBooking(oneBooking) {
-  return `${oneBooking.classroom?.name || 'Classroom'} on ${oneBooking.date.slice(0, 10)}, ${oneBooking.startTime} - ${oneBooking.endTime}`
-}
 
 const shortcuts = [
   ['/classrooms', DoorOpen, 'Book a classroom'],
@@ -168,99 +162,8 @@ function InstructorDashboard({ unreadCount }) {
   )
 }
 
-function AdminDashboard({ unreadCount }) {
-  const [summary, setSummary] = useState(null)
-  const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    const load = () => Promise.all([getAllBookings('pending'), getAllBookings('approved'), getClassrooms()])
-    return loadPageData(load, {
-      onData: ([pendingBookings, approvedBookings, allClassrooms]) => {
-        setSummary({
-          pendingBookings,
-          todaysBookings: approvedBookings.filter((booking) => booking.date.slice(0, 10) === campusToday()),
-          classroomsCount: allClassrooms.length,
-          maintenanceCount: allClassrooms.filter((room) => room.status === 'maintenance').length,
-        })
-      },
-      setError: setMessage,
-      fallback: 'Could not load the dashboard',
-    })
-  }, [])
-
-  if (!summary) {
-    return message ? (
-      <p className="card" role="status">
-        {message}
-      </p>
-    ) : (
-      <Loading />
-    )
-  }
-
-  return (
-    <>
-      <div className="dashboard-cards">
-        <div className="dashboard-card">
-          <span className="stat-icon">
-            <Hourglass size={20} />
-          </span>
-          <h3>Waiting for approval</h3>
-          <p className="dashboard-number">{summary.pendingBookings.length}</p>
-          <Link to="/admin/bookings">Review bookings</Link>
-        </div>
-        <div className="dashboard-card">
-          <span className="stat-icon">
-            <CalendarDays size={20} />
-          </span>
-          <h3>Classes today</h3>
-          <p className="dashboard-number">{summary.todaysBookings.length}</p>
-        </div>
-        <div className="dashboard-card">
-          <span className="stat-icon">
-            <Building2 size={20} />
-          </span>
-          <h3>Classrooms</h3>
-          <p className="dashboard-number">{summary.classroomsCount}</p>
-          <p>Under maintenance: {summary.maintenanceCount}</p>
-        </div>
-        <div className="dashboard-card">
-          <span className="stat-icon">
-            <Bell size={20} />
-          </span>
-          <h3>Unread notifications</h3>
-          <p className="dashboard-number">{unreadCount}</p>
-        </div>
-      </div>
-
-      <h2>Today's approved bookings ({TIME_ZONE_LABEL})</h2>
-      {summary.todaysBookings.length === 0 ? (
-        <p>No approved bookings today.</p>
-      ) : (
-        <ul className="list-cards">
-          {summary.todaysBookings.map((oneBooking) => (
-            <li key={oneBooking._id}>
-              {formatBooking(oneBooking)}: {oneBooking.purpose} by {oneBooking.user?.username || '-'}{' '}
-              <Link to={`/attendance/session/${oneBooking._id}`}>Attendance</Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2>Quick links</h2>
-      <p className="quick-links">
-        <Link to="/admin/bookings">Booking approvals</Link>
-        <Link to="/admin/classrooms">Manage classrooms</Link>
-        <Link to="/admin/users">Manage users</Link>
-        <Link to="/admin/classes">Manage classes</Link>
-        <Link to="/attendance">Attendance</Link>
-        <Link to="/admin/analytics">Analytics</Link>
-      </p>
-    </>
-  )
-}
-
 function Dashboard({ user, unreadCount }) {
+  if (user.role === 'admin') return <AdminDashboard user={user} unread={unreadCount} />
   const hour = campusNow().getUTCHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
   return (
@@ -290,9 +193,7 @@ function Dashboard({ user, unreadCount }) {
           </Link>
         )}
       </div>
-      {user.role === 'admin' ? (
-        <AdminDashboard unreadCount={unreadCount} />
-      ) : user.role === 'instructor' ? (
+      {user.role === 'instructor' ? (
         <InstructorDashboard unreadCount={unreadCount} />
       ) : (
         <div className="dashboard-cards">

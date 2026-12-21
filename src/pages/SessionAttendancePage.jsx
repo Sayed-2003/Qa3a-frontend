@@ -1,3 +1,4 @@
+import { AttendanceTable } from '../admin/Attendance'
 import { loadPageData } from '../utils/requestControl'
 import { QRCodeSVG } from 'qrcode.react'
 import { localTime } from '../utils/campusTime'
@@ -10,7 +11,7 @@ import {
   updateAttendance,
 } from '../services/attendanceService'
 
-function SessionAttendancePage() {
+function SessionAttendancePage({ user }) {
   const [saving, setSaving] = useState(false)
   const [session, setSession] = useState(null)
   const [message, setMessage] = useState('')
@@ -160,6 +161,10 @@ function SessionAttendancePage() {
         <Empty title="No attendance recorded yet" icon="records">
           Share the classroom code or mark a student manually.
         </Empty>
+      ) : user?.role === 'admin' ? (
+        <div className="ad">
+          <AttendanceTable session visible={session.attendance} update={handleRefresh} />
+        </div>
       ) : (
         <table className="responsive-data">
           <thead>
@@ -218,7 +223,11 @@ function SessionAttendancePage() {
       )}
 
       <p>
-        <Link to="/attendance/me">Back to My Attendance</Link>
+        {user?.role === 'admin' ? (
+          <Link to="/attendance">Back to Attendance Records</Link>
+        ) : (
+          <Link to="/attendance/me">Back to My Attendance</Link>
+        )}
       </p>
     </main>
   )

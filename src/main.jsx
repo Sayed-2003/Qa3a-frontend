@@ -11,6 +11,7 @@ import "./styles/product.css"
 import "./styles/rooms.css"
 import "./styles/teaching.css"
 import "./styles/meet.css"
+import './styles/admin.css'
 import App from "./App.jsx";
 import { BrowserRouter } from "react-router";
 

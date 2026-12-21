@@ -1,4 +1,4 @@
-import Loading from "../components/Loading"
+import Loading from '../components/Loading'
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
@@ -8,6 +8,7 @@ import { fetchClassroomQrCode, regenerateClassroomQrCode } from '../services/att
 function ClassroomQrPage() {
   const [qrData, setQrData] = useState(null)
   const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const { classroomId } = useParams()
 
@@ -26,7 +27,8 @@ function ClassroomQrPage() {
 
   async function handleRegenerate() {
     const confirmed = window.confirm('Make a new QR code? The printed one on the door will stop working')
-    if (!confirmed) return
+    if (!confirmed || busy) return
+    setBusy(true)
 
     try {
       const response = await regenerateClassroomQrCode(classroomId)
@@ -39,6 +41,8 @@ function ClassroomQrPage() {
       const message = err.response?.data?.message || 'Could not make a new QR code'
       setMessage(message)
       toast.error(message)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -58,14 +62,13 @@ function ClassroomQrPage() {
     window.print()
   }
 
-  const checkInPath = qrData
-    ? `/check-in?classroom=${qrData.classroom._id}&code=${qrData.checkInCode}`
-    : ''
+  const checkInPath = qrData ? `/check-in?classroom=${qrData.classroom._id}&code=${qrData.checkInCode}` : ''
   const checkInLink = `${window.location.origin}${checkInPath}`
 
   return (
     <div className="qr-page">
       <h1>Classroom QR Code</h1>
+      <p className="no-print">Print this code for the classroom door. Keep the white margin clear.</p>
 
       {message && <p className="no-print">{message}</p>}
 
@@ -73,21 +76,26 @@ function ClassroomQrPage() {
         <div className="qr-poster">
           <h2>{qrData.classroom.name}</h2>
           <p>{qrData.classroom.building}</p>
-          <QRCodeSVG value={checkInLink} size={260} />
+          <QRCodeSVG value={checkInLink} size={260} marginSize={4} title="Scan to check in" />
           <p>Scan to check in</p>
           <p className="no-print">
             <Link to={checkInPath}>Or click here</Link>
           </p>
-          <button className="no-print" onClick={handleCopy}>Copy link</button>
-          {copied && <span className="no-print"> Copied</span>}
+          <button className="no-print" disabled={busy} onClick={handleCopy}>
+            {copied ? '✓ Copied' : 'Copy link'}
+          </button>
         </div>
       ) : (
         !message && <Loading />
       )}
 
       <div className="no-print">
-        <button onClick={handlePrint} disabled={!qrData}>Print</button>
-        <button onClick={handleRegenerate} disabled={!qrData}>Regenerate</button>
+        <button onClick={handlePrint} disabled={!qrData || busy}>
+          Print
+        </button>
+        <button onClick={handleRegenerate} disabled={!qrData || busy}>
+          Regenerate
+        </button>
         <p>
           <Link to="/admin/classrooms">Back to Manage Classrooms</Link>
         </p>

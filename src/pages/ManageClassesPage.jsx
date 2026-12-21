@@ -1,162 +1,240 @@
-import { useEffect, useState } from "react"
-import toast from "react-hot-toast"
-import Loading from "../components/Loading"
-import { createClass, deleteClass, getMyClasses, updateClass } from "../services/classService"
-import { getAllUsers } from "../services/userService"
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { Plus, Minus } from 'lucide-react'
+import { PageHeader } from '../components/Workspace'
+import { createClass, deleteClass, getMyClasses, updateClass } from '../services/classService'
+import { getAllUsers } from '../services/userService'
+import { Table, Records, Filters, Person, Sheet } from '../admin/ui'
+import { matches } from '../admin/data'
 
-const blankForm = { name: "", code: "", instructor: "", students: [] }
-
-function messageOf(error, fallback) {
-  return error?.response?.data?.message || fallback
-}
-
-function ManageClassesPage() {
-  const [classes, setClasses] = useState([])
-  const [users, setUsers] = useState([])
-  const [form, setForm] = useState(blankForm)
-  const [editingId, setEditingId] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState("")
-
-  useEffect(() => {
-    let active = true
-    Promise.all([getMyClasses(), getAllUsers()])
-      .then(([loadedClasses, loadedUsers]) => {
-        if (!active) return
-        setClasses(loadedClasses)
-        setUsers(loadedUsers)
-      })
-      .catch((err) => {
-        if (active) setError(messageOf(err, "Unable to load class management data."))
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => { active = false }
-  }, [])
-
-  const instructors = users.filter((person) => person.role === "instructor" && person.isActive)
-  const students = users.filter((person) => person.role === "student" && person.isActive)
-
-  function changeField(event) {
-    const { name, value } = event.target
-    setForm((current) => ({ ...current, [name]: value }))
+function Roster({ people, course, close, save }) {
+  const [name, setName] = useState(course.name || ''),
+    [code, setCode] = useState(course.code || '')
+  const [teacher, assign] = useState(course.instructor?._id || ''),
+    [query, search] = useState(''),
+    [teacherQ, find] = useState('')
+  const [ids, enroll] = useState(() => new Set(course.students?.map((s) => s._id)))
+  const [dirty, mark] = useState(false)
+  const instructors = people.filter((p) => p.role === 'instructor' && p.isActive)
+  const available = people.filter(
+    (p) => p.role === 'student' && p.isActive && !ids.has(p._id) && matches(query, p.username, p.email),
+  )
+  const selected = people.filter((p) => ids.has(p._id))
+  const instructor = instructors.find((t) => t._id === teacher)
+  function toggle(id) {
+    const next = new Set(ids)
+    if (!next.delete(id)) next.add(id)
+    enroll(next)
+    mark(true)
   }
-
-  function toggleStudent(id) {
-    setForm((current) => ({
-      ...current,
-      students: current.students.includes(id)
-        ? current.students.filter((studentId) => studentId !== id)
-        : [...current.students, id],
-    }))
-  }
-
-  function startEdit(oneClass) {
-    setEditingId(oneClass._id)
-    setForm({
-      name: oneClass.name,
-      code: oneClass.code,
-      instructor: oneClass.instructor?._id || "",
-      students: oneClass.students?.map((student) => student._id) || [],
-    })
-    setError("")
-    window.scrollTo({ top: 0, behavior: "smooth" })
-  }
-
-  function cancelEdit() {
-    setEditingId(null)
-    setForm(blankForm)
-    setError("")
-  }
-
-  async function submit(event) {
-    event.preventDefault()
-    setSaving(true)
-    setError("")
-    try {
-      const saved = editingId ? await updateClass(editingId, form) : await createClass(form)
-      setClasses((current) => editingId
-        ? current.map((oneClass) => oneClass._id === saved._id ? saved : oneClass)
-        : [...current, saved].sort((a, b) => a.code.localeCompare(b.code)))
-      toast.success(editingId ? "Class roster updated." : "Class created.")
-      cancelEdit()
-    } catch (err) {
-      setError(messageOf(err, "Unable to save the class."))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function remove(oneClass) {
-    if (!window.confirm(`Delete ${oneClass.code} - ${oneClass.name}?`)) return
-    try {
-      await deleteClass(oneClass._id)
-      setClasses((current) => current.filter((item) => item._id !== oneClass._id))
-      if (editingId === oneClass._id) cancelEdit()
-      toast.success("Class deleted.")
-    } catch (err) {
-      setError(messageOf(err, "Unable to delete the class."))
-    }
-  }
-
   return (
-    <main>
-      <h1>Manage Classes</h1>
-      <p className="page-intro">Assign one instructor and the enrolled students for each class.</p>
-      {error && <p className="error">{error}</p>}
-      {loading ? <Loading /> : <>
-        <form onSubmit={submit}>
-          <h2>{editingId ? "Edit class roster" : "Create class"}</h2>
-          <div>
-            <label htmlFor="class-name">Class name</label>
-            <input id="class-name" name="name" value={form.name} onChange={changeField} required />
+    <Sheet
+      wide
+      title={course._id ? 'Edit class' : 'Create class'}
+      dirty={dirty}
+      disabled={selected.some((p) => !p.isActive || p.role !== 'student')}
+      close={close}
+      save={() => save({ name, code, instructor: teacher, students: [...ids] })}
+      label={course._id ? 'Save roster' : 'Create class'}
+      success="Class saved."
+    >
+      <div className="ad-fields" onChange={() => mark(true)}>
+        <label>
+          Class name *
+          <input required pattern=".*\S.*" value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label>
+          Class code *
+          <input required pattern=".*\S.*" value={code} onChange={(e) => setCode(e.target.value)} />
+        </label>
+      </div>
+      <div className="ad-fields">
+        <label>
+          Find instructor
+          <input
+            type="search"
+            placeholder="Name or email"
+            value={teacherQ}
+            onChange={(e) => find(e.target.value)}
+          />
+        </label>
+        <label>
+          Instructor *
+          <select
+            required
+            value={instructor ? teacher : ''}
+            onChange={(e) => {
+              assign(e.target.value)
+              mark(true)
+            }}
+          >
+            <option value="">Choose instructor</option>
+            {instructors
+              .filter((p) => p._id === teacher || matches(teacherQ, p.username, p.email))
+              .map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.username}
+                </option>
+              ))}
+          </select>
+        </label>
+      </div>
+      <h3>Student enrollment</h3>
+      <input
+        type="search"
+        aria-label="Find students"
+        placeholder="Find available students by name or email"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      <div className="ad-fields">
+        {[available, selected].map((list, i) => (
+          <div key={i}>
+            <Table
+              key={i ? 'selected' : query}
+              label={i ? 'selected' : 'available'}
+              rows={list}
+              size={6}
+              columns={[]}
+              empty={i ? 'No students selected' : 'No students found'}
+              hint={i ? 'Add students from the available list.' : 'Check your search or selection.'}
+              card={(p) => (
+                <button
+                  key={p._id}
+                  aria-label={(i ? 'Remove ' : 'Add ') + p.username}
+                  className="ad-request"
+                  type="button"
+                  onClick={() => toggle(p._id)}
+                >
+                  <Person
+                    user={p}
+                    detail={
+                      !p.isActive || p.role !== 'student' ? 'Ineligible · Remove before saving' : p.email
+                    }
+                  />
+                  {i ? <Minus aria-label="Remove" /> : <Plus aria-label="Add" />}
+                </button>
+              )}
+            />
           </div>
-          <div>
-            <label htmlFor="class-code">Class code</label>
-            <input id="class-code" name="code" value={form.code} onChange={changeField} placeholder="e.g. CS101" required />
-          </div>
-          <div>
-            <label htmlFor="class-instructor">Instructor</label>
-            <select id="class-instructor" name="instructor" value={form.instructor} onChange={changeField} required>
-              <option value="">Select an instructor</option>
-              {instructors.map((person) => <option key={person._id} value={person._id}>{person.username} ({person.email})</option>)}
-            </select>
-          </div>
-          <fieldset>
-            <legend>Enrolled students</legend>
-            {students.length === 0 ? <p>No active student accounts are available.</p> : students.map((person) => (
-              <label key={person._id}>
-                <input type="checkbox" checked={form.students.includes(person._id)} onChange={() => toggleStudent(person._id)} />
-                {person.username}
-              </label>
-            ))}
-          </fieldset>
-          <div>
-            <button type="submit" disabled={saving}>{saving ? "Saving..." : editingId ? "Save changes" : "Create class"}</button>
-            {editingId && <button type="button" disabled={saving} onClick={cancelEdit}>Cancel</button>}
-          </div>
-        </form>
-
-        <h2>Existing classes</h2>
-        {classes.length === 0 ? <p>No classes have been created yet.</p> : (
-          <table>
-            <thead><tr><th>Code</th><th>Class</th><th>Instructor</th><th>Students</th><th>Actions</th></tr></thead>
-            <tbody>{classes.map((oneClass) => (
-              <tr key={oneClass._id}>
-                <td>{oneClass.code}</td>
-                <td>{oneClass.name}</td>
-                <td>{oneClass.instructor?.username || "-"}</td>
-                <td>{oneClass.students?.length || 0}</td>
-                <td><button type="button" onClick={() => startEdit(oneClass)}>Edit</button><button type="button" className="btn-danger" onClick={() => remove(oneClass)}>Delete</button></td>
-              </tr>
-            ))}</tbody>
-          </table>
-        )}
-      </>}
+        ))}
+      </div>
+      <strong aria-live="polite">
+        {code} {name} · {instructor?.username || 'No instructor'} · {ids.size} enrolled
+      </strong>
+    </Sheet>
+  )
+}
+export default function ManageClassesPage() {
+  const [params, replace] = useSearchParams()
+  const [editing, open] = useState(null),
+    [remove, ask] = useState(null),
+    [f, filter] = useState({})
+  const course = editing || (params.has('new') ? {} : null)
+  function close() {
+    open(null)
+    ask(null)
+    if (params.has('new')) replace({}, { replace: true })
+  }
+  return (
+    <main className="ad">
+      <PageHeader title="Manage Classes" description="Assign instructors and manage student enrollment.">
+        <button className="btn-primary" onClick={() => open({})}>
+          <Plus size={18} />
+          Create class
+        </button>
+      </PageHeader>
+      <Records load={getMyClasses}>
+        {(rows, set) => {
+          const teachers = new Map(
+            rows.filter((r) => r.instructor).map((r) => [r.instructor._id, r.instructor.username]),
+          )
+          return (
+            <>
+              <Filters
+                value={f}
+                onChange={filter}
+                placeholder="Class name or code"
+                options={[['teacher', 'All instructors', [...teachers]]]}
+              />
+              <Table
+                label="classes"
+                empty={rows.length ? 'No matching classes' : 'No classes yet'}
+                hint={
+                  rows.length
+                    ? 'Try a different instructor or class name.'
+                    : 'Use Create class to assign an instructor and enroll students.'
+                }
+                rows={rows.filter(
+                  (r) => matches(f.q, r.name, r.code) && (!f.teacher || r.instructor?._id === f.teacher),
+                )}
+                columns={[
+                  ['Code', (r) => <span className="ad-tag">{r.code}</span>, (r) => r.code],
+                  ['Class', (r) => r.name, (r) => r.name],
+                  ['Instructor', (r) => <Person user={r.instructor} />, (r) => r.instructor?.username],
+                  ['Enrolled', (r) => r.students.length, (r) => r.students.length],
+                  [
+                    'Actions',
+                    (r) => (
+                      <div className="ad-line">
+                        <button onClick={() => open(r)}>Edit roster</button>
+                        <button className="btn-danger" onClick={() => ask(r)}>
+                          Delete
+                        </button>
+                      </div>
+                    ),
+                  ],
+                ]}
+              />
+              {course && (
+                <Records
+                  load={getAllUsers}
+                  pending={(notice) => (
+                    <Sheet title="Class roster" close={close}>
+                      {notice}
+                    </Sheet>
+                  )}
+                >
+                  {(people) => (
+                    <Roster
+                      people={people}
+                      course={course}
+                      close={close}
+                      save={async (form) => {
+                        const saved = course._id
+                          ? await updateClass(course._id, form)
+                          : await createClass(form)
+                        set(
+                          course._id ? rows.map((r) => (r._id === saved._id ? saved : r)) : [saved, ...rows],
+                        )
+                      }}
+                    />
+                  )}
+                </Records>
+              )}
+              {remove && (
+                <Sheet
+                  confirm
+                  danger
+                  title="Delete class?"
+                  label="Delete class"
+                  close={close}
+                  success="Class deleted."
+                  save={async () => {
+                    await deleteClass(remove._id)
+                    set(rows.filter((r) => r !== remove))
+                  }}
+                >
+                  <p>
+                    Remove {remove.code} · {remove.name} and its roster of {remove.students.length} students?
+                    This cannot be undone.
+                  </p>
+                </Sheet>
+              )}
+            </>
+          )
+        }}
+      </Records>
     </main>
   )
 }
-
-export default ManageClassesPage
