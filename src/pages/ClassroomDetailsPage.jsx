@@ -75,7 +75,6 @@ export default function ClassroomDetailsPage({ user }) {
             {user?.role === 'admin' && (
               <div className="ad-actions">
                 <Link to={'/admin/classrooms?edit=' + id}>Edit classroom</Link>
-                <Link to={'/admin/classrooms/' + id + '/qr'}>View QR code</Link>
               </div>
             )}
             <h2>Equipment</h2>

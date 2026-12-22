@@ -1,7 +1,7 @@
 import PhotoPicker from '../admin/PhotoPicker'
 import { usePhotos } from '../admin/usePhotos'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { Plus, Monitor, Presentation, Projector, Snowflake, SquarePen } from 'lucide-react'
 import { PageHeader, Status, Segments } from '../components/Workspace'
 import RoomCover from '../components/RoomCover'
@@ -146,7 +146,6 @@ export default function ManageClassroomsPage() {
     return (
       <div className="ad-room-actions">
         <button onClick={() => edit(r._id)}>Edit</button>
-        <Link to={'/admin/classrooms/' + r._id + '/qr'}>QR code</Link>
         <button
           onClick={() => ask({ room: r, action: r.status === 'active' ? 'Set maintenance' : 'Restore room' })}
         >
@@ -273,7 +272,7 @@ export default function ManageClassroomsPage() {
                     {remove
                       ? 'Deletion is permanent. Upcoming bookings may prevent deletion.'
                       : maintenance
-                        ? 'New bookings and check-ins will be blocked. Existing requests are not cancelled.'
+                        ? 'New bookings will be blocked. Existing requests are not cancelled.'
                         : 'This room will reopen for bookings.'}
                   </p>
                   {maintenance && (

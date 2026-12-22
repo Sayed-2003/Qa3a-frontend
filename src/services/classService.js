@@ -19,3 +19,8 @@ export async function deleteClass(id) {
   const response = await api.delete(`/classes/${id}`)
   return response.data
 }
+
+export async function getTeachingDirectory() {
+  const response = await api.get("/classes/records/directory")
+  return response.data
+}

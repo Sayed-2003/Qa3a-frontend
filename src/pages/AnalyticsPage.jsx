@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
-import { CalendarCheck, Users, Building2, UserX, ClipboardList } from 'lucide-react'
+import { CalendarCheck, Users, Building2, ClipboardList } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts'
 import { fetchAnalyticsSummary } from '../services/analyticsService'
 import { PageHeader, Empty, Failure, Skeleton } from '../components/Workspace'
-import { Metrics, Table } from '../admin/ui'
+import { Metrics } from '../admin/ui'
 import { campusToday } from '../utils/campusTime'
 import { dayOffset } from '../admin/data'
 const series = ['approved', 'pending', 'rejected', 'cancelled']
@@ -88,7 +88,7 @@ function Bars({ title, rows, field }) {
   )
 }
 function Report({ data }) {
-  const { totals, attendance: a, noShows, range } = data
+  const { totals, attendance: a, range } = data
   const total = a.present + a.late + a.absent
   const rooms = '/admin/bookings?status=approved&from=' + range.from + '&to=' + range.to + '&q='
   return (
@@ -97,7 +97,6 @@ function Report({ data }) {
         items={[
           ['Bookings', totals.bookings.total, range.days + ' days', CalendarCheck],
           ['Attendance', total ? a.attendedRate + '%' : '—', total + ' records', ClipboardList],
-          ['No-shows', noShows.total, 'Ended bookings', UserX],
           ['Users', totals.users.total, 'Current accounts', Users, '/admin/users'],
           [
             'Classrooms',
@@ -151,8 +150,8 @@ function Report({ data }) {
         </section>
         <Bars title="Busiest days" rows={data.peakDays} field="day" />
         <section className="ad-panel">
-          <h2>Attendance</h2>
-          <small>Present and late records count as attended.</small>
+          <h2>Class attendance</h2>
+          <small>Present and late marks count as attended in this summary.</small>
           {['present', 'late', 'absent'].map((k) => (
             <div className="ad-rank" key={k}>
               <span className="ad-line">
@@ -168,24 +167,7 @@ function Report({ data }) {
           </small>
         </section>
       </div>
-      <section className="ad-panel">
-        <h2>Recent no-shows</h2>
-        <p>Ended approved bookings without a present or late check-in.</p>
-        <Table
-          rows={noShows.recent}
-          label="recent bookings"
-          empty="No no-shows"
-          hint="No bookings met this definition during the selected period."
-          columns={[
-            ['Classroom', (r) => r.room, (r) => r.room],
-            ['Date', (r) => r.date.slice(0, 10), (r) => r.date],
-            ['Schedule', (r) => r.startTime + ' – ' + r.endTime],
-            ['Purpose', (r) => r.purpose],
-            ['Owner', (r) => r.bookedBy || '—'],
-            ['Details', (r) => <Link to={'/attendance/session/' + r._id}>Attendance</Link>],
-          ]}
-        />
-      </section>
+
     </>
   )
 }

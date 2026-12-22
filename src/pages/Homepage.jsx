@@ -3,7 +3,7 @@ import { getMyBookings } from '../services/bookingService'
 import { loadPageData } from '../utils/requestControl'
 import { campusToday } from '../utils/campusTime'
 import { Link, useLocation } from 'react-router'
-import { ArrowRight, CalendarDays, CircleCheckBig, GraduationCap, ScanLine, Search } from 'lucide-react'
+import { ArrowRight, CalendarDays, CircleCheckBig, GraduationCap, Search } from 'lucide-react'
 
 const adminSteps = [
   {
@@ -14,9 +14,9 @@ const adminSteps = [
   },
   {
     Icon: CalendarDays,
-    title: 'Check attendance',
-    detail: 'View sessions and correct records.',
-    to: '/attendance',
+    title: 'Manage classes',
+    detail: 'Review instructors and student rosters.',
+    to: '/admin/classes',
   },
   {
     Icon: CircleCheckBig,
@@ -132,7 +132,7 @@ export default function Homepage({ user }) {
               <h1>
                 Welcome, <em>{user.username}</em>
               </h1>
-              <p>Scan the classroom QR code to check in, review your attendance, or join a video call.</p>
+              <p>Review your class attendance, read announcements or join a live class.</p>
               <div className="campus-actions">
                 <Link to="/attendance/me" className="btn btn-primary">
                   My Attendance <ArrowRight size={19} />
@@ -186,12 +186,12 @@ export default function Homepage({ user }) {
             <CalendarDays size={21} /> {isStudent ? 'My attendance' : 'Live availability'}
           </span>
           <span>
-            <ScanLine size={21} /> QR check-in
+            <GraduationCap size={21} /> Academic classes
           </span>
         </div>
       </section>
       {instructor && next && (
-        <Link className="next-strip" to={'/attendance/session/' + next._id}>
+        <Link className="next-strip" to="/my-bookings">
           <CalendarDays size={21} />
           <strong>
             Today · {next.startTime} – {next.endTime}

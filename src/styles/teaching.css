@@ -365,15 +365,6 @@
 .check-panel .spot-art {
   margin: auto;
 }
-.class-chat-page .class-chat {
-  min-width: 0;
-  box-shadow: var(--shadow-sm);
-}
-.class-chat-page .class-chat__message {
-  font-size: 0.95rem;
-  overflow-wrap: anywhere;
-  animation: rise var(--hover) var(--ease);
-}
 @container (max-width:960px) {
   .app-shell .ledger:has(th:nth-child(7)) .responsive-data {
     display: block;
@@ -547,43 +538,4 @@
   .app-shell .ledger .responsive-data td:has(input) {
     grid-column: 1/-1;
   }
-}
-
-.qr-frame {
-  width: min(100%, 300px);
-  aspect-ratio: 1;
-  position: relative;
-  overflow: hidden;
-  border-radius: 22px;
-  margin: 16px auto;
-  background: var(--ink-900);
-}
-.qr-frame video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.qr-frame::after {
-  content: '';
-  position: absolute;
-  inset: 12%;
-  border-radius: 16px;
-  border: 2px solid white;
-  box-shadow: 0 0 0 60px #0b193670;
-}
-.qr-frame:has(video:playing)::before {
-  content: '';
-  position: absolute;
-  inset: 16% 16% auto;
-  height: 2px;
-  background: var(--sky-400);
-  animation: scan 1.8s ease-in-out infinite alternate;
-}
-@keyframes scan {
-  to {
-    top: 84%;
-  }
-}
-.check-panel h2[role='status'] {
-  animation: arrive 0.5s var(--ease);
 }

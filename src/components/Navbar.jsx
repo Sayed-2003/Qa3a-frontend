@@ -41,7 +41,6 @@ const adminGroups = [
     [
       ['/admin/bookings', ShieldCheck, 'Booking Approvals'],
       ['/classrooms', DoorOpen, 'Classroom Directory'],
-      ['/attendance', ClipboardList, 'Attendance Records'],
     ],
   ],
   [
@@ -101,8 +100,8 @@ function Links({ user, unreadCount, close }) {
           instructor ? 'Teaching' : 'Classes',
           [
             !admin && ['/classes', BookOpen, 'My Classes'],
-            !admin && ['/attendance/me', UserCheck, 'My Attendance'],
-            (instructor || admin) && ['/attendance', ClipboardList, 'Attendance Records'],
+            user.role === 'student' && ['/attendance/me', UserCheck, 'My Attendance'],
+            instructor && ['/attendance', ClipboardList, 'Attendance Records'],
           ],
         ],
         ['Personal', [['/notifications', Bell, 'Notifications']]],
@@ -143,9 +142,7 @@ function Links({ user, unreadCount, close }) {
                   className={({ isActive }) =>
                     isActive
                       ? 'active'
-                      : href === '/attendance' && pathname.startsWith('/attendance/session/')
-                        ? 'child-active'
-                        : ''
+                      : ''
                   }
                   title={label}
                   aria-label={
