@@ -436,7 +436,9 @@ summary {
   color: #774014;
   border-color: #efd5a8;
 }
-html[data-page-motion] .app-shell > :not(nav),
-html[data-page-motion] .page-heading + * {
+/* Keep this rule for the destination's lifetime. Removing it after the
+   snapshot finishes would start the page entrance a second time. */
+.app-shell[data-room-transition] > :is(.room-detail, .directory),
+.app-shell[data-room-transition] .page-heading + * {
   animation: none;
 }

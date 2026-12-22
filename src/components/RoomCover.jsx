@@ -1,5 +1,5 @@
 import { Status } from './Workspace'
-import { useState } from 'react'
+import PhotoGallery from './PhotoGallery'
 
 function examplePhoto(room) {
   if (room.equipment?.computers) return '/rooms/computer-lab.jpg'
@@ -10,21 +10,10 @@ function examplePhoto(room) {
   return '/rooms/seminar-room.jpg'
 }
 
-export default function RoomCover({ room, detail = false }) {
-  const [failedImage, setFailedImage] = useState(null)
-  const photo = room.image?.trim()
-  const example = !photo || photo === failedImage
-
+export default function RoomCover({ room, detail = false, single = false }) {
   return (
-    <div className={detail ? 'room-banner' : 'room-cover'} data-room-photo={room._id}>
-      <img
-        src={example ? examplePhoto(room) : photo}
-        alt={detail && !example ? room.name + ' classroom' : ''}
-        loading={detail ? 'eager' : 'lazy'}
-        onError={example ? undefined : () => setFailedImage(photo)}
-      />
-      {example && <span className="example-photo">Example photo</span>}
-      {!detail && <Status value={room.status}/>}
-    </div>
+    <PhotoGallery record={room} fallback={examplePhoto(room)} detail={detail} single={single}>
+      {!detail && <Status value={room.status} />}
+    </PhotoGallery>
   )
 }

@@ -1,15 +1,27 @@
 import { useLayoutEffect, useRef } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate, useNavigationType } from 'react-router'
 
 export function useRouteMotion() {
-  const { pathname } = useLocation()
+  const { pathname, hash, state } = useLocation()
+  const navigationType = useNavigationType()
   const navigate = useNavigate()
   const pending = useRef(null)
+  const previous = useRef(pathname)
   useLayoutEffect(() => {
-    pending.current?.ready?.()
+    if (previous.current !== pathname && navigationType !== 'POP' && !hash && !state?.directory) {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+    previous.current = pathname
+  }, [pathname, navigationType, hash, state])
+
+  useLayoutEffect(() => {
+    const current = pending.current
+    if (current && current.destination !== pathname) current.transition.skipTransition()
+    current?.ready?.()
     if (!document.startViewTransition) return
     function follow(event) {
-      const link = event.target.closest('.rail-links a, .classroom-card a, .room-back')
+      // Only the shared classroom photo needs a snapshot. Keep the navbar live.
+      const link = event.target.closest('.classroom-card a, .room-back')
       if (
         !link ||
         link.closest('dialog') ||
@@ -29,8 +41,7 @@ export function useRouteMotion() {
       const id =
         link.closest('.classroom-card')?.dataset.id ||
         (link.matches('.room-back') && document.querySelector('.room-banner')?.dataset.roomPhoto)
-      const request = {}
-      document.documentElement.dataset.pageMotion = ''
+      const request = { destination: link.pathname }
       function markPhoto() {
         if (!id) return
         const photo = document.querySelector('[data-room-photo="' + CSS.escape(id) + '"]')
@@ -55,13 +66,12 @@ export function useRouteMotion() {
               resolve()
             }
             navigate(link.pathname + link.search, {
-              state: { directory: link.matches('.room-back, .classroom-card a') },
+              state: { directory: true, roomTransition: true },
             })
           }),
       )
       request.transition.finished.finally(() => {
         if (pending.current === request) {
-          delete document.documentElement.dataset.pageMotion
           clearPhoto()
           pending.current = null
         }
