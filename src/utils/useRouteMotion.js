@@ -21,7 +21,7 @@ export function useRouteMotion() {
     if (!document.startViewTransition) return
     function follow(event) {
       // Only the shared classroom photo needs a snapshot. Keep the navbar live.
-      const link = event.target.closest('.classroom-card a, .room-back')
+      const link = event.target.closest('.classroom-card a, .room-back, .cx-card a, .cx-back')
       if (
         !link ||
         link.closest('dialog') ||
@@ -39,7 +39,8 @@ export function useRouteMotion() {
       pending.current?.transition.skipTransition()
       pending.current?.ready?.()
       const id =
-        link.closest('.classroom-card')?.dataset.id ||
+        link.closest('.classroom-card, .cx-card')?.dataset.id ||
+        link.dataset.classId ||
         (link.matches('.room-back') && document.querySelector('.room-banner')?.dataset.roomPhoto)
       const request = { destination: link.pathname }
       function markPhoto() {
@@ -66,7 +67,7 @@ export function useRouteMotion() {
               resolve()
             }
             navigate(link.pathname + link.search, {
-              state: { directory: true, roomTransition: true },
+              state: { directory: !link.closest('.cx-card'), roomTransition: true },
             })
           }),
       )
