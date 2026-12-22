@@ -294,11 +294,6 @@ export default function MyBookingsPage() {
               </p>
               {selected.createdAt && <p>Submitted {formatDay(selected.createdAt)}</p>}
               <p>Admin note · {selected.adminNote || 'None'}</p>
-              {selected.status === 'approved' && (
-                <p>
-                  <Link to={'/attendance/session/' + selected._id}>View class attendance</Link>
-                </p>
-              )}
               {['approved', 'pending'].includes(selected.status) &&
                 bookingState(selected) !== 'Completed' && (
                   <div className="actions">

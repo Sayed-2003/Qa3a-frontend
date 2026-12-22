@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useEffect, useState } from 'react'
 import { Search, Check, Clock3, X, ClipboardCheck, Undo2, Users, MinusCircle } from 'lucide-react'
 import { Avatar } from './ClassCover'
@@ -72,6 +73,7 @@ function readDraft(key) {
 }
 export default function ClassAttendance({ course }) {
   const key = 'qa-attendance-' + course.instructor._id + '-' + course._id
+  const [version,setVersion]=useState(null)
   const [date, setDate] = useState(''),
     [marks, setMarks] = useState({}),
     [original, setOriginal] = useState({})
@@ -140,6 +142,7 @@ export default function ClassAttendance({ course }) {
         return
       setOriginal(base)
       setMarks(valid ? draft.marks : base)
+      setVersion(data.version)
       setDate(data.date)
     } catch (err) {
       fail(err.response?.data?.message || 'Unable to open attendance.')
@@ -152,7 +155,7 @@ export default function ClassAttendance({ course }) {
     setBusy(true)
     fail('')
     try {
-      await api.put(path, { date, marks: students.map(({ _id }) => ({ student: _id, status: marks[_id] })) })
+      await api.put(path, { date, version, marks: students.map(({ _id }) => ({ student: _id, status: marks[_id] })) })
       clear()
       setSaved('Attendance saved for ' + date)
       toast.success('Attendance saved')
@@ -175,6 +178,7 @@ export default function ClassAttendance({ course }) {
       <div className="cx-line">
         <div>
           <h2>Attendance</h2>
+            <Link to={'/attendance?class='+course._id}>View attendance records</Link>
           <p role="status">
             {!students.length
               ? 'No students enrolled yet.'

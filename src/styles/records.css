@@ -1,0 +1,963 @@
+.app-shell > main.ar {
+  --ap: clamp(14px, 1.6vw, 24px);
+  max-width: 1540px;
+  padding: clamp(20px, 2.4vw, 36px);
+  padding-bottom: 64px;
+  overflow-wrap: anywhere;
+}
+.ar :is(h2, p) {
+  margin: 0;
+}
+.ar h2 {
+  font-size: 1.18rem;
+}
+.ar p,
+.ar small,
+.ar-label {
+  color: var(--muted);
+  font-size: 0.87rem;
+  line-height: 1.55;
+}
+.ar .page-heading {
+  margin-bottom: 18px;
+}
+.ar .page-heading p {
+  margin-top: 6px;
+  font-size: 0.94rem;
+}
+.ar :is(button, a, input, select):focus-visible {
+  outline: 3px solid #3669eb;
+  outline-offset: 2px;
+}
+.ar svg {
+  flex: none;
+}
+.ar :is(button, select, input) {
+  font-size: 0.88rem;
+}
+.ar-actions,
+.ar-choice,
+.ar-person,
+.ar-line,
+.ar-toolbar,
+.ar-tabs,
+.ar-legend,
+.ar-pager,
+.ar-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ar-line,
+.ar-legend,
+.ar-pager,
+.ar-toolbar {
+  flex-wrap: wrap;
+}
+.ar .ar-legend button,
+.ar .ar-tabs button,
+.ar .ar-name,
+.ar .ar-cell,
+.ar .ar-icon {
+  border: 0;
+  box-shadow: none;
+  color: var(--muted);
+  background: none;
+  padding: 0 12px;
+}
+.ar-box,
+.ar-summary {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  box-shadow: var(--shadow-sm);
+  padding: var(--ap);
+  min-width: 0;
+}
+.ar-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  position: relative;
+  z-index: 5;
+  margin-bottom: 16px;
+}
+.ar-filters > *,
+.ar-toolbar > * {
+  min-width: 0;
+}
+.ar-filters > label {
+  flex: 1 1 145px;
+  display: grid;
+  gap: 7px;
+}
+.ar .ar-filters label,
+.ar-label {
+  font-size: 0.8rem;
+  color: var(--text-2);
+  font-weight: 650;
+  margin: 0;
+  display: grid;
+  line-height: 1.45;
+}
+.ar-label {
+  margin-bottom: 7px;
+}
+.ar .ar-filters :is(select, input) {
+  width: 100%;
+  margin: 0;
+  min-height: 52px;
+}
+.ar .ar-filters select {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ar-session {
+  flex: 1.2 1 285px;
+}
+.ar .ar-session button,
+.ar .ar-pager button {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  box-shadow: none;
+}
+.ar-session .ar-actions {
+  gap: 6px;
+}
+.ar-picker {
+  position: relative;
+  flex: 1.5 1 285px;
+}
+.ar .ar-picker button {
+  width: 100%;
+  text-align: start;
+  white-space: normal;
+  line-height: 1.35;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 6px 11px;
+  box-shadow: none;
+  font-size: 0.9rem;
+}
+.ar-choice {
+  font-weight: 700;
+  animation: ar-enter 0.24s;
+}
+.ar-choice img {
+  height: 40px;
+  width: 53px;
+  object-fit: cover;
+  border-radius: 9px;
+  flex: none;
+}
+.ar-choice small,
+.ar th small {
+  display: block;
+  font-weight: 500;
+  font-size: 0.78rem;
+}
+.ar-options {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  padding: 10px;
+  max-height: min(355px, 50vh);
+  background: white;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: auto;
+  animation: ar-enter 0.18s;
+}
+.ar .ar-options button {
+  margin-top: 5px;
+  border-color: transparent;
+}
+.ar .ar-options button[aria-pressed='true'] {
+  background: var(--brand-50);
+  color: var(--primary-strong);
+}
+.ar-summary {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+.ar .all {
+  --tone: #194cd5;
+  --soft: #eaf1ff;
+  --fill: #2655df;
+}
+.ar .present {
+  --tone: #087452;
+  --soft: #e3f8ee;
+  --fill: #15956f;
+}
+.ar .late {
+  --tone: #894808;
+  --soft: #fff3da;
+  --fill: #e29a27;
+}
+.ar .absent {
+  --tone: #aa2944;
+  --soft: #ffebef;
+  --fill: #dc516a;
+}
+.ar-metrics,
+.ar-loading .skeleton:nth-child(2) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.ar .ar-metrics button {
+  padding: 17px;
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: start;
+  border-radius: 17px;
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+  color: var(--muted);
+  font-weight: 550;
+  line-height: 1.3;
+  white-space: normal;
+  transition:
+    transform 0.18s,
+    border-color 0.2s,
+    box-shadow 0.18s;
+}
+.ar .ar-metrics button:hover {
+  transform: translateY(-2px);
+  background: white;
+}
+.ar .ar-metrics button[aria-pressed='true'] {
+  border-color: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--fill);
+}
+.ar-metrics svg {
+  background: var(--soft);
+  border-radius: 14px;
+  box-sizing: content-box;
+  padding: 12px;
+  color: var(--tone);
+}
+.ar-metrics strong {
+  display: block;
+  font: 750 1.75rem/1.2 var(--font-display);
+  color: var(--text);
+  animation: ar-enter 0.38s;
+}
+.ar-metrics span:first-letter,
+.ar-badge:first-letter {
+  text-transform: uppercase;
+}
+.ar-strip {
+  display: flex;
+  background: var(--border);
+  margin: 19px 2px 2px;
+  border-radius: 8px;
+  height: 10px;
+}
+.ar .ar-strip button {
+  background: var(--fill);
+  min-height: 10px;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  position: relative;
+  transition: width 0.46s var(--ease-standard);
+}
+.ar .ar-strip button:first-child {
+  border-start-start-radius: 8px;
+  border-end-start-radius: 8px;
+}
+.ar .ar-strip button:last-child {
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+}
+.ar .ar-strip button:hover:not(:disabled) {
+  background: var(--fill);
+  filter: brightness(0.94);
+}
+.ar-strip span {
+  display: none;
+  position: absolute;
+  bottom: 16px;
+  inset-inline-end: 0;
+  background: var(--ink-900);
+  color: white;
+  padding: 10px;
+  border-radius: 9px;
+  z-index: 2;
+}
+.ar-strip button:first-child span {
+  inset-inline: 0 auto;
+}
+.ar-strip button:is(:hover, :focus-visible) span {
+  display: block;
+}
+.ar-legend {
+  justify-content: center;
+  gap: 0 12px;
+}
+.ar .ar-legend button {
+  font-size: 0.81rem;
+  font-weight: 550;
+  gap: 7px;
+  text-transform: capitalize;
+}
+.ar-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+.ar-tabs {
+  position: relative;
+  overflow: auto;
+  scrollbar-width: none;
+  gap: 0;
+  border-bottom: 1px solid var(--border-strong);
+  margin: 6px 0 17px;
+}
+.ar .ar-tabs button {
+  flex: 0 0 185px;
+  height: 52px;
+  outline-offset: -4px;
+}
+.ar .ar-tabs button[aria-current] {
+  color: var(--primary);
+}
+.ar-tabs:after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  background: var(--primary);
+  height: 3px;
+  border-radius: 5px;
+  width: 185px;
+  transform: translateX(calc(var(--tab) * 100%));
+  transition: transform 0.23s var(--ease-standard);
+}
+.ar-tabs:dir(rtl):after {
+  transform: translateX(calc(var(--tab) * -100%));
+}
+.ar-results,
+.ar-heading,
+.ar-badge {
+  animation: ar-enter 0.2s var(--ease-standard);
+}
+.ar-line {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.ar-heading p {
+  margin-top: 5px;
+}
+.ar .ar-export {
+  color: var(--primary-strong);
+}
+.ar-toolbar {
+  margin-bottom: 16px;
+}
+.ar .ar-toolbar select,
+.ar .ar-pager select {
+  width: auto;
+  margin: 0;
+}
+.ar-toolbar > span {
+  margin-inline-start: auto;
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.ar-search {
+  position: relative;
+  flex: 0 1 270px;
+}
+.ar-search svg {
+  position: absolute;
+  inset-inline-start: 13px;
+  top: 14px;
+  color: var(--muted);
+}
+.app-shell .ar .ar-search input[type='search'] {
+  padding-inline-start: 40px;
+  margin: 0;
+}
+.ar-scroll {
+  overflow: auto;
+  max-height: 66vh;
+  max-width: 100%;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+}
+.app-shell .ar .ar-scroll table {
+  display: table;
+  width: 100%;
+  max-width: none;
+  overflow: visible;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  white-space: normal;
+}
+.ar .ar-scroll :is(td, th) {
+  text-align: start;
+  color: var(--text-2);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 13px;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.45;
+  background: white;
+  white-space: normal;
+  vertical-align: middle;
+}
+.ar .ar-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #eff4fc;
+  color: #40516c;
+  font-size: 0.8rem;
+  font-weight: 650;
+  height: 43px;
+  white-space: nowrap;
+}
+.ar .ar-scroll tbody tr:hover > * {
+  background: #f7faff;
+}
+.ar .ar-scroll tbody tr:last-child > * {
+  border-bottom: none;
+}
+.ar .ar-name {
+  padding: 0;
+  text-align: start;
+  line-height: 1.35;
+  white-space: normal;
+  justify-content: flex-start;
+  font-weight: 600;
+  color: var(--text);
+}
+.ar .ar-name:hover {
+  color: var(--primary);
+  background: none;
+}
+.ar-person {
+  font-weight: 600;
+  text-align: start;
+}
+.ar-person .cx-avatar {
+  background: var(--brand-50);
+  color: var(--primary-strong);
+  font-size: 0.76rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  width: 35px;
+  height: 35px;
+}
+.ar .ar-table tr > *:first-child {
+  width: 32%;
+}
+.ar-badge {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 94px;
+  color: var(--tone);
+  background: var(--soft);
+  font-size: 0.81rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-transform: capitalize;
+  border-radius: 24px;
+  padding: 7px 10px;
+  gap: 6px;
+}
+.ar .ar-icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--primary-strong);
+}
+.ar .ar-icon:hover {
+  color: var(--primary);
+  background: var(--brand-50);
+}
+.ar-pager {
+  justify-content: flex-end;
+  margin-top: 15px;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.ar-pager span {
+  margin-inline-end: auto;
+}
+.ar .ar-scroll .ar-matrix :is(td, th) {
+  min-width: 66px;
+  text-align: center;
+  padding: 5px;
+  white-space: nowrap;
+}
+.ar .ar-scroll .ar-matrix th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-width: 210px;
+  text-align: start;
+  padding-inline: 12px;
+  border-inline-end: 1px solid var(--border-strong);
+}
+.ar .ar-scroll .ar-matrix thead th:first-child {
+  z-index: 3;
+}
+.ar-matrix .ar-person {
+  max-width: 230px;
+}
+.ar .ar-cell {
+  padding: 0;
+  width: 44px;
+  min-height: 44px;
+}
+.ar .ar-cell .ar-badge {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 10px;
+  padding: 0;
+  animation: none;
+}
+.ar .ar-cell:hover .ar-badge {
+  outline: 1px solid currentColor;
+}
+.ar-tip {
+  position: fixed;
+  pointer-events: none;
+  max-height: 200px;
+  overflow: auto;
+  width: 280px;
+  z-index: 50;
+  color: white;
+  background: var(--ink-900);
+  font-size: 0.83rem;
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  padding: 12px;
+}
+
+.ar .ar-drawer.q-dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(490px, 100vw);
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  border-radius: 22px 0 0 22px;
+  border: none;
+  animation: ar-slide 0.29s var(--ease-standard);
+}
+.ar-drawer.q-dialog:dir(rtl) {
+  inset: 0 auto 0 0;
+  border-radius: 0 22px 22px 0;
+}
+.ar .ar-drawer section {
+  padding: 24px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.ar-drawer form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+}
+.ar-context {
+  background: var(--brand-50);
+  border-radius: 14px;
+  padding: 14px;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+.ar-drawer fieldset {
+  padding: 0;
+  border: none;
+  min-width: 0;
+  margin: 0;
+}
+.ar-drawer legend {
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+.ar-radios {
+  display: flex;
+  gap: 6px;
+}
+.ar-radios label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+  margin: 0;
+}
+.ar-radios input {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.ar-radios .ar-badge {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border-radius: 11px;
+  border: 1px solid currentColor;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.ar-radios input:not(:checked) + span {
+  background: white;
+  border-color: var(--border-strong);
+  color: var(--muted);
+}
+.ar-radios input:focus-visible + span {
+  outline: 3px solid var(--primary);
+}
+.ar-drawer dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  font-size: 0.9rem;
+  margin: 0;
+}
+.ar-drawer dt {
+  color: var(--muted);
+}
+.ar-drawer dd {
+  margin: 0;
+  text-align: end;
+}
+.ar-drawer textarea {
+  margin-top: 7px;
+  resize: vertical;
+}
+.ar-drawer footer {
+  margin-top: auto;
+  background: white;
+  position: sticky;
+  bottom: -24px;
+  padding: 15px 0 24px;
+  border-top: 1px solid var(--border);
+}
+.ar-drawer footer .ar-actions {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.ar [role='alert'] {
+  color: #af233e;
+}
+.ar-loading .skeleton {
+  margin-block: 16px;
+}
+.ar-loading .skeleton span {
+  height: 56px;
+}
+.ar-loading .skeleton:nth-child(-n + 2) span {
+  height: 100px;
+}
+@keyframes ar-enter {
+  from {
+    opacity: 0.35;
+    transform: translateY(5px);
+  }
+}
+@keyframes ar-slide {
+  from {
+    opacity: 0.45;
+    transform: translateX(48px);
+  }
+}
+@media (max-width: 1150px) {
+  .ar-metrics svg {
+    padding: 8px;
+  }
+  .ar .ar-metrics button {
+    gap: 8px;
+    padding: 12px;
+  }
+  .ar .ar-filters .ar-session {
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 760px), (min-width: 961px) and (max-width: 1060px) {
+  .app-shell > main.ar {
+    padding: 18px 14px 60px;
+  }
+  .ar-metrics,
+  .ar-loading .skeleton:nth-child(2) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .ar .ar-legend button {
+    min-height: 32px;
+    padding: 0 3px;
+    font-size: 0.76rem;
+  }
+  .ar .ar-scroll .ar-table,
+  .ar .ar-scroll .ar-table tbody {
+    display: block;
+  }
+  .ar .ar-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .ar .ar-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 11px;
+    border-bottom: 1px solid var(--border);
+    gap: 4px;
+  }
+  .ar .ar-scroll .ar-table tbody tr > * {
+    width: auto;
+    border: none;
+    padding: 0;
+    font-size: 0.8rem;
+  }
+  .ar .ar-table tbody td:nth-child(even) {
+    justify-self: end;
+  }
+  .ar .ar-table tbody tr:last-child {
+    border: 0;
+  }
+  .ar .ar-table .ar-name {
+    font-size: 0.84rem;
+  }
+  .ar .ar-table .ar-badge {
+    font-size: 0.76rem;
+    min-width: 0;
+    padding: 6px;
+  }
+  .ar .ar-toolbar > * {
+    flex: 1 1 125px;
+  }
+  .ar .ar-toolbar .ar-search {
+    flex-basis: 100%;
+  }
+  .ar .ar-picker {
+    flex-basis: 100%;
+  }
+  .ar .ar-scroll .ar-matrix th:first-child {
+    min-width: 120px;
+    padding-inline: 6px;
+  }
+  .ar-matrix .ar-person {
+    max-width: 125px;
+    font-size: 0.8rem;
+  }
+  .ar-matrix .cx-avatar {
+    display: none;
+  }
+  .ar-pager {
+    gap: 5px;
+  }
+  .ar .ar-pager span {
+    flex-basis: 100%;
+    text-align: end;
+  }
+  .ar .ar-drawer.q-dialog {
+    border-radius: 0;
+  }
+  .ar .ar-drawer section {
+    padding: 17px;
+  }
+  .ar-radios .ar-badge {
+    padding: 5px;
+    font-size: 0.78rem;
+    gap: 3px;
+  }
+  .ar .ar-tabs button {
+    flex-basis: 165px;
+  }
+  .ar-tabs:after {
+    width: 165px;
+  }
+}
+@media (max-width: 400px) {
+  .ar .ar-metrics button {
+    font-size: 0.77rem;
+    gap: 6px;
+    padding: 9px;
+  }
+  .ar-metrics svg {
+    width: 16px;
+    height: 16px;
+    padding: 6px;
+  }
+  .ar-metrics strong {
+    font-size: 1.4rem;
+  }
+  .ar .ar-radios .ar-badge {
+    flex-direction: column;
+    height: 54px;
+  }
+  .ar .ar-session button {
+    width: 37px;
+  }
+  .ar .ar-table .cx-avatar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ar *,
+  .ar *::after,
+  .ar .ar-drawer.q-dialog {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.ar .ar-drawer fieldset {
+  display: block;
+}
+.ar .ar-drawer .ar-radios label {
+  padding: 0;
+  border: none;
+  background: none;
+  min-width: 0;
+}
+.ar .ar-drawer .ar-radios .ar-badge {
+  white-space: nowrap;
+}
+.ar .ar-radios input[type='radio'] {
+  appearance: none;
+  margin: 0;
+}
+.ar .ar-tabs button[aria-current],
+.ar .ar-session select {
+  padding-inline-start: 10px;
+}
+.ar .ar-heading {
+  min-width: 0;
+}
+.ar .ar-scroll .ar-table tbody td:nth-child(5) {
+  max-width: 300px;
+}
+.ar .ar-metrics span {
+  text-transform: none;
+}
+.ar .ar-metrics span::first-letter {
+  text-transform: uppercase;
+}
+.ar .ar-pager select {
+  max-width: 130px;
+}
+.ar .ar-options {
+  z-index: 10;
+}
+.ar .ar-options input {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+}
+.ar .ar-strip button:disabled {
+  pointer-events: none;
+}
+.ar .ar-heading:dir(rtl) {
+  text-align: start;
+}
+.ar .ar-drawer .ar-person {
+  font-size: 1.05rem;
+}
+.ar .ar-matrix .ar-cell:focus-visible {
+  outline-offset: -1px;
+}
+.ar .ar-table .ar-icon:focus-visible {
+  outline-offset: -2px;
+}
+.ar .ar-table .ar-name:focus-visible {
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ar .ar-table,
+  .ar .ar-heading {
+    animation: ar-switch 0.2s var(--ease-standard);
+  }
+  .ar-matrix .ar-badge {
+    transition:
+      background-color 0.17s,
+      color 0.17s;
+  }
+}
+@keyframes ar-switch {
+  from {
+    opacity: 0.35;
+    transform: translateX(var(--ar-slide));
+  }
+}
+.ar .ar-table tbody td:last-child {
+  min-width: 44px;
+}
+.ar .ar-strip button::before {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+.ar .ar-strip span {
+  max-width: calc(100vw - 50px);
+}
+.ar .ar-metrics button strong {
+  font-variant-numeric: tabular-nums;
+}
+.ar .ar-metrics button:active {
+  transition-duration: 100ms;
+}
+.ar .ar-person bdi {
+  overflow-wrap: anywhere;
+}
+.ar .ar-picker .ar-options {
+  overscroll-behavior: contain;
+}
+.ar .ar-scroll {
+  scroll-padding-top: 60px;
+}
+.ar .ar-scroll:has(.ar-matrix) {
+  scroll-padding-inline-start: 220px;
+}
+@media (max-width: 760px) {
+  .ar .ar-scroll:has(.ar-matrix) {
+    scroll-padding-inline-start: 140px;
+  }
+}
+
+.ar .page-heading .ar-actions {
+  flex-wrap: wrap;
+}
+.ar .ar-scroll .ar-table tbody td:nth-child(3) {
+  max-width: 320px;
+}
+@media (max-width: 600px) {
+  .ar .page-heading .ar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .ar .page-heading .ar-actions a {
+    width: 100%;
+  }
+}

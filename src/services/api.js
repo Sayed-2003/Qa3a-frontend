@@ -60,5 +60,6 @@ export default {
   get: reads.get,
   post: api.post,
   put: api.put,
+  patch: api.patch,
   delete: api.delete,
 }

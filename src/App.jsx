@@ -1,4 +1,3 @@
-import AdminAttendance from './admin/Attendance'
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useNavigate, useLocation } from "react-router"
 import toast from "react-hot-toast"
@@ -17,10 +16,7 @@ import BookClassroomPage from "./pages/BookClassroomPage";
 import MyBookingsPage from "./pages/MyBookingsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import MyAttendancePage from "./pages/MyAttendancePage"
-import AttendancePage from "./pages/AttendancePage"
-import CheckInPage from "./pages/CheckInPage"
-import SessionAttendancePage from "./pages/SessionAttendancePage"
-import ClassChatPage from "./pages/ClassChatPage"
+
 import NotificationsPage from "./pages/NotificationsPage"
 
 import Loading from "./components/Loading"
@@ -32,7 +28,7 @@ const ManageClassroomsPage = lazy(() => import("./pages/ManageClassroomsPage"))
 const ManageUsersPage = lazy(() => import("./pages/ManageUsersPage"))
 const ManageClassesPage = lazy(() => import("./pages/ManageClassesPage"))
 const BookingApprovalsPage = lazy(() => import("./pages/BookingApprovalsPage"))
-const ClassroomQrPage = lazy(() => import("./pages/ClassroomQrPage"))
+const AttendancePage = lazy(() => import("./pages/AttendancePage"))
 const MyClassesPage = lazy(() => import("./pages/MyClassesPage"))
 const ClassPage = lazy(() => import("./pages/ClassPage"))
 const VideoRoomPage = lazy(() => import("./pages/VideoRoomPage"))
@@ -176,30 +172,6 @@ function App() {
           }
         />
         <Route
-          path="/admin/classrooms/:classroomId/qr"
-          element={
-            <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <ClassroomQrPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/attendance/session/:bookingId"
-          element={
-            <ProtectedRoute user={user} allowedRoles={["instructor", "admin"]}>
-              <SessionAttendancePage user={user} />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/check-in"
-          element={
-            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
-              <CheckInPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
           path="/admin/analytics"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
@@ -234,16 +206,8 @@ function App() {
         <Route
           path="/attendance/me"
           element={
-            <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
-              <MyAttendancePage user={user} />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/class-chat/:bookingId"
-          element={
-            <ProtectedRoute user={user} allowedRoles={["student", "instructor", "admin"]}>
-              <ClassChatPage key={location.pathname} user={user} />
+            <ProtectedRoute user={user} allowedRoles={["student"]}>
+              <MyAttendancePage />
             </ProtectedRoute>
           }
         />
@@ -267,8 +231,8 @@ function App() {
         <Route
           path="/attendance"
           element={
-            <ProtectedRoute user={user} allowedRoles={["instructor", "admin"]}>
-              {user?.role === 'admin' ? <AdminAttendance /> : <AttendancePage user={user} />}
+            <ProtectedRoute user={user} allowedRoles={["instructor"]}>
+              <AttendancePage user={user} />
             </ProtectedRoute>
           }
         />

@@ -13,11 +13,6 @@ const slides = [
     title: 'Plan your schedule',
     detail: 'Check live availability, request a time, and track your booking in one place.',
   },
-  {
-    image: '/check-in.png',
-    title: 'Check in with a scan',
-    detail: 'Scan the classroom QR code when you arrive and keep track of your attendance.',
-  },
 ]
 
 export default function AuthAside() {

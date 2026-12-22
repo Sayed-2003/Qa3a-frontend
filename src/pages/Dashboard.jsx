@@ -12,6 +12,7 @@ import {
   DoorOpen,
   Clock3,
 } from 'lucide-react'
+import { getMyClasses } from '../services/classService'
 import { getMyBookings } from '../services/bookingService'
 import { loadPageData } from '../utils/requestControl'
 import { TIME_ZONE_LABEL, bookingState, campusTimestamp, campusNow, campusToday } from '../utils/campusTime'
@@ -26,7 +27,6 @@ const shortcuts = [
   ['/my-bookings', CalendarDays, 'My bookings'],
   ['/classes', BookOpen, 'My Classes'],
   ['/attendance', ClipboardList, 'Attendance records'],
-  ['/attendance/me', CalendarCheck, 'My attendance'],
 ]
 
 function InstructorDashboard({ unreadCount }) {
@@ -99,7 +99,7 @@ function InstructorDashboard({ unreadCount }) {
                 {formatDay(next.date)} · {next.startTime} – {next.endTime}
               </p>
               <div className="actions">
-                <Link to={'/attendance/session/' + next._id}>Class attendance</Link>
+                <Link to="/my-bookings">View bookings</Link>
                 {mins > 0 && (
                   <small>
                     Starts in{' '}
@@ -135,7 +135,7 @@ function InstructorDashboard({ unreadCount }) {
                     {b.startTime}
                     <small>{b.endTime}</small>
                   </time>
-                  <Link to={'/attendance/session/' + b._id}>
+                  <Link to="/my-bookings">
                     <strong>{b.purpose}</strong>
                     <span>
                       {b.classroom?.name} · {bookingState(b, now)}
@@ -159,6 +159,23 @@ function InstructorDashboard({ unreadCount }) {
         </section>
       </div>
     </>
+  )
+}
+
+function StudentClassCount() {
+  const [count, setCount] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => loadPageData(getMyClasses, {
+    onData: (classes) => setCount(classes.length),
+    setError,
+    fallback: 'Unable to load classes.',
+  }), [])
+
+  return (
+    <p className="dashboard-number" aria-live="polite">
+      {error ? <small>Unavailable</small> : count ?? '...'}
+    </p>
   )
 }
 
@@ -209,6 +226,7 @@ function Dashboard({ user, unreadCount }) {
               <BookOpen size={20} />
             </span>
             <h3>My Classes</h3>
+            <StudentClassCount key={user._id} />
           </Link>
         </div>
       )}

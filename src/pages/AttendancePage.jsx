@@ -1,249 +1,445 @@
-import { loadPageData } from '../utils/requestControl'
-import { Empty, PageHeader, Skeleton, Failure } from '../components/Workspace'
-import { localTime } from '../utils/campusTime'
-import { formatDay } from '../utils/bookingTime'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import {
+  ClipboardCheck,
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
+  Grid2X2,
+  UserRound,
+  Download,
+  BookOpen,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
-import { deleteAttendance, getAttendance, updateAttendance } from '../services/attendanceService'
-import { getClassrooms } from '../services/classroomService'
+import { PageHeader, Failure, Empty, Skeleton } from '../components/Workspace'
+import api from '../services/api'
+import { getTeachingDirectory } from '../services/classService'
+import { loadPageData } from '../utils/requestControl'
+import { formatDay } from '../utils/bookingTime'
+import { context, download, peopleFor, prepare, range, statuses } from '../records/report'
+import { Picker, Pager, SearchBox, Summary } from '../records/Controls'
+import { Editor, Matrix, RecordsTable } from '../records/Views'
+import '../styles/records.css'
 
-const STATUSES = ['present', 'late', 'absent']
-
-function getErrorMessage(err, fallback) {
-  return err?.response?.data?.message || fallback
+const views = [
+  ['session', 'Session view', CalendarDays],
+  ['matrix', 'Attendance matrix', Grid2X2],
+  ['student', 'Student view', UserRound],
+]
+const periods = {
+  all: 'All dates',
+  today: 'Today',
+  week: 'This week',
+  month: 'This month',
+  custom: 'Custom range',
 }
-
-function AttendanceRow({ record, isAdmin, onUpdate, onDelete }) {
-  const [notes, setNotes] = useState(record.notes || '')
-  const [saving, setSaving] = useState(false)
-
-  async function save(data) {
-    setSaving(true)
-    await onUpdate(record._id, data)
-    setSaving(false)
-  }
-
-  const person = record.student || record.user
-
+function Loading() {
   return (
-    <tr>
-      <td data-label="Date">{formatDay(record.date)}</td>
-      <td data-label="Student">{person?.username || '-'}</td>
-      <td data-label="Classroom">{record.classroom?.name || '-'}</td>
-      <td data-label="Session">
-        {record.booking ? `${record.booking.startTime} - ${record.booking.endTime}` : '-'}
-      </td>
-      <td data-label="Status">
-        <select
-          aria-label={`Status for ${person?.username || 'record'}`}
-          value={record.status}
-          disabled={saving}
-          onChange={(event) => save({ status: event.target.value })}
-        >
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {status}
-            </option>
-          ))}
-        </select>
-      </td>
-      <td data-label="Checked in">
-        {localTime(record.checkInTime)} ({record.method})
-      </td>
-      <td data-label="Notes">
-        <input
-          type="text"
-          aria-label={`Notes for ${person?.username || 'record'}`}
-          maxLength={200}
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-        />
-        <button type="button" disabled={saving} onClick={() => save({ notes })}>
-          Save
-        </button>
-      </td>
-      <td data-label="Marked by">{record.markedBy?.username || '-'}</td>
-      {isAdmin && (
-        <td data-label="Delete">
-          <button type="button" className="btn-danger" disabled={saving} onClick={() => onDelete(record)}>
-            Delete
-          </button>
-        </td>
-      )}
-    </tr>
+    <div className="ar-loading" aria-label="Loading attendance" role="status">
+      <Skeleton count={1} />
+      <Skeleton count={4} />
+      <Skeleton count={6} />
+    </div>
   )
 }
-
-function AttendancePage({ user }) {
-  const [records, setRecords] = useState([])
-  const [classrooms, setClassrooms] = useState([])
-  const [filters, setFilters] = useState({ classroom: '', date: '', status: '' })
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const isAdmin = user.role === 'admin'
-
-  const [actionError, setActionError] = useState('')
-  const [roomError, setRoomError] = useState('')
-
+export default function AttendancePage({ user }) {
+  const [classes, setClasses] = useState(null),
+    [error, fail] = useState(''),
+    [retry, reload] = useState(0)
+  const [params, set] = useSearchParams()
+  const key = 'attendance-class-' + user._id
+  useEffect(
+    () =>
+      loadPageData(getTeachingDirectory, {
+        onData: (data) => setClasses(data.map((c) => ({ ...c, id: c._id }))),
+        setError: fail,
+        fallback: 'Could not load your classes.',
+      }),
+    [retry],
+  )
+  let last
+  try {
+    last = sessionStorage.getItem(key)
+  } catch {
+    /* Optional preference */
+  }
+  const current = classes?.find((c) => c.id === (params.get('class') || last)) || classes?.[0]
   useEffect(() => {
-    return loadPageData(getClassrooms, {
-      onData: setClassrooms,
-      setError: setRoomError,
-      fallback: 'Unable to load classrooms.',
-    })
-  }, [])
-
-  useEffect(() => {
-    const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value))
-    return loadPageData(() => getAttendance(params), {
-      onData: setRecords,
-      setError,
-      setLoading,
-      fallback: 'Unable to load attendance.',
-    })
-  }, [filters])
-
-  function handleFilterChange(event) {
-    setActionError('')
-    setError('')
-    setLoading(true)
-    setFilters({ ...filters, [event.target.name]: event.target.value })
-  }
-
-  async function handleUpdate(id, data) {
-    setActionError('')
-    setError('')
-    try {
-      const updated = await updateAttendance(id, data)
-      setRecords((current) =>
-        current
-          .map((record) => (record._id === id ? updated : record))
-          .filter((record) => !filters.status || record.status === filters.status),
-      )
-      toast.success(data.status ? 'Attendance status updated.' : 'Attendance notes saved.')
-    } catch (err) {
-      const message = getErrorMessage(err, 'Unable to update the attendance.')
-      setActionError(message)
+    if (current) {
+      try {
+        sessionStorage.setItem(key, current.id)
+      } catch {
+        /* Optional preference */
+      }
+      if (params.get('class') !== current.id)
+        set({ ...Object.fromEntries(params), class: current.id }, { replace: true })
     }
-  }
-
-  async function handleDelete(record) {
-    const person = record.student || record.user
-    if (!window.confirm(`Delete the attendance of ${person?.username || 'this user'}?`)) return
-
-    setActionError('')
-    setError('')
-    try {
-      await deleteAttendance(record._id)
-      setRecords((current) => current.filter((item) => item._id !== record._id))
-      toast.success('Attendance record deleted.')
-    } catch (err) {
-      const message = getErrorMessage(err, 'Unable to delete the attendance.')
-      setActionError(message)
-    }
-  }
-
-  const filtered = Object.values(filters).some(Boolean)
-  function reset() {
-    setError('')
-    setLoading(true)
-    setFilters({ classroom: '', date: '', status: '' })
-  }
+  }, [current, params, set, key])
+  const course = current
   return (
-    <main className="ledger records">
+    <main className="ar">
       <PageHeader
         title="Attendance Records"
-        description="Review recorded attendance and update individual entries in Bahrain time."
-      />
-      <div className="refine">
-        <label>
-          Classroom
-          <select id="classroom" name="classroom" value={filters.classroom} onChange={handleFilterChange}>
-            <option value="">All classrooms</option>
-            {classrooms.map((room) => (
-              <option key={room._id} value={room._id}>
-                {room.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Date
-          <input type="date" id="date" name="date" value={filters.date} onChange={handleFilterChange} />
-        </label>
-        <label>
-          Status
-          <select id="status" name="status" value={filters.status} onChange={handleFilterChange}>
-            <option value="">All statuses</option>
-            {STATUSES.map((status) => (
-              <option key={status}>{status}</option>
-            ))}
-          </select>
-        </label>
-        <button onClick={reset} disabled={!filtered}>
-          Reset
-        </button>
-      </div>
-      {(roomError || actionError) && (
-        <p role="alert" className="error">
-          {roomError || actionError}
-        </p>
-      )}
+        description="Review participation and correct attendance across your classes."
+      >
+        {course && (
+          <div className="ar-actions">
+            <Link className="btn" to={'/classes/' + course.id}>
+              <BookOpen size={16} />
+              View class
+            </Link>
+            <Link className="btn btn-primary" to={'/classes/' + course.id + '?tab=attendance'}>
+              <ClipboardCheck size={18} />
+              Take attendance
+            </Link>
+          </div>
+        )}
+      </PageHeader>
       {error ? (
-        <Failure message={error} retry={() => setFilters({ ...filters })} />
-      ) : loading ? (
-        <Skeleton />
-      ) : !records.length ? (
-        <Empty
-          icon="records"
-          title={filtered ? 'No matching records' : 'No attendance recorded'}
-          action={filtered && <button onClick={reset}>Clear filters</button>}
-        >
-          {filtered
-            ? 'Try another classroom, date or status.'
-            : 'Student check-ins and manually marked attendance will appear here.'}
-        </Empty>
+        <Failure
+          message={error}
+          retry={() => {
+            fail('')
+            reload(retry + 1)
+          }}
+        />
+      ) : !classes ? (
+        <Loading />
       ) : (
         <>
-          <p role="status" className="record-count">
-            <strong>{records.length} records</strong>
-            {STATUSES.map((s) => (
-              <span key={s} className={'status-tag status-' + s}>
-                {s} · {records.filter((r) => r.status === s).length}
-              </span>
-            ))}
-          </p>
-          <table className="responsive-data">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Student</th>
-                <th>Classroom</th>
-                <th>Time</th>
-                <th>Status</th>
-                <th>Checked in</th>
-                <th>Notes</th>
-                <th>Marked by</th>
-                {isAdmin && <th>Delete</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {records.map((record) => (
-                <AttendanceRow
-                  key={record._id}
-                  record={record}
-                  isAdmin={isAdmin}
-                  onUpdate={handleUpdate}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </tbody>
-          </table>
+          {!course ? (
+            <Empty icon="records" title="No assigned classes">
+              Assigned classes will appear here.
+            </Empty>
+          ) : (
+            <Report key={course.id} course={course} classes={classes} params={params} set={set} />
+          )}
         </>
       )}
     </main>
   )
 }
 
-export default AttendancePage
+function Report({ course, classes, params, set }) {
+  const [data, store] = useState(null),
+    [error, fail] = useState(''),
+    [retry, reload] = useState(0),
+    [record, edit] = useState(null)
+  const nav = useRef(null)
+  const [direction, slide] = useState(1)
+  const path = '/classes/' + course.id + '/records'
+  useEffect(
+    () =>
+      loadPageData(() => api.get(path).then((r) => r.data), {
+        onData: store,
+        setError: fail,
+        fallback: 'Could not load attendance records.',
+      }),
+    [path, retry],
+  )
+  const all = useMemo(() => prepare(data?.sessions || []), [data])
+  const people = useMemo(() => peopleFor({ students: data?.roster }, all), [data, all])
+  const get = (k) => params.get(k) || ''
+  const view = views.find(([key]) => key === get('view'))?.[0] || 'session'
+  const period = Object.hasOwn(periods, get('period')) ? get('period') : 'all'
+  const status = statuses.includes(get('status')) ? get('status') : 'all'
+  const q = get('q')
+  const [from, to] = range(period, get('from'), get('to'))
+  const sessions = all.filter((s) => (!from || s.date >= from) && (!to || s.date <= to))
+  const session = sessions.find((s) => s.id === get('session')) || sessions[0]
+  const index = sessions.indexOf(session)
+  const student = people.find((p) => p.id === get('student'))
+  const byPerson = view === 'student',
+    matrix = view === 'matrix'
+  const selected = view === 'session' ? (session ? [session] : []) : sessions
+  const entries = selected.flatMap((s) =>
+    (byPerson ? [s.lookup.get(student?.id)].filter(Boolean) : s.rows).map((row) => ({ row, session: s })),
+  )
+  const matches = (r) => status === 'all' || r.status === status
+  const search = (name) => byPerson || (name || '').toLowerCase().includes(q.trim().toLowerCase())
+  const filtered = entries.filter(({ row }) => matches(row) && search(row.name))
+  if (!byPerson) filtered.sort((a, b) => (a.row.name || '').localeCompare(b.row.name || ''))
+  const hits = new Set(filtered.map((x) => x.row.student))
+  const students = people.filter((p) => search(p.name) && (status === 'all' || hits.has(p.id)))
+  const count = matrix ? students.length : filtered.length
+  const size = [10, 25, 50].includes(+get('size')) ? +get('size') : 10
+  const page = Math.max(0, Math.min(Math.floor(+get('page') || 0), Math.ceil(count / size) - 1))
+  function switchSession(id) {
+    slide(sessions.findIndex((s) => s.id === id) > index ? -1 : 1)
+    change({ session: id })
+  }
+  function change(fields, replace = false) {
+    if (record) return
+    const next = new URLSearchParams(params)
+    next.delete('page')
+    for (const [k, v] of Object.entries(fields))
+      if (v) next.set(k, v)
+      else next.delete(k)
+    set(next, { replace })
+  }
+  useEffect(() => {
+    const bar = nav.current,
+      active = bar?.querySelector('[aria-current]')
+    if (active) bar.scrollLeft = active.offsetLeft - (bar.clientWidth - active.clientWidth) / 2
+  }, [view, data])
+  const selectStudent = (id) => change({ view: 'student', student: id })
+  const clear = () => change({ status: '', q: '' })
+  async function save(fields) {
+    const { session: s, row: r } = record
+    const { data: update } = await api.patch(path + '/' + s.id, {
+      ...fields,
+      student: r.student,
+      version: s.version,
+    })
+    store((report) => ({
+      ...report,
+      sessions: report.sessions.map((item) =>
+        item.id !== s.id
+          ? item
+          : {
+              ...item,
+              version: update.version,
+              rows: item.rows.map((row) => (row.student === r.student ? { ...row, ...update } : row)),
+            },
+      ),
+    }))
+    edit(null)
+    toast.success('Attendance updated')
+  }
+  const hasRange = from || to
+  const summary = byPerson ? 'Recorded sessions' : matrix ? 'Recorded marks' : 'Recorded students'
+  const selectStatus = (k) => change({ status: k === status || k === 'all' ? '' : k })
+  const invalid = from && to && from > to
+  return (
+    <>
+      <div className="ar-filters ar-box">
+        <Picker
+          label="Class"
+          items={classes}
+          current={course}
+          choose={(id) =>
+            set({
+              class: id,
+              view,
+              period,
+              ...(period === 'custom' ? { from: get('from'), to: get('to') } : {}),
+            })
+          }
+        />
+        <label>
+          Reporting period
+          <select
+            value={period}
+            onChange={(e) => change({ period: e.target.value, session: '', from: '', to: '' })}
+          >
+            {Object.entries(periods).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        {period === 'custom' && (
+          <>
+            <label>
+              From
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => change({ from: e.target.value, session: '' })}
+              />
+            </label>
+            <label>
+              To
+              <input type="date" value={to} onChange={(e) => change({ to: e.target.value, session: '' })} />
+            </label>
+          </>
+        )}
+        {byPerson && !!people.length && (
+          <Picker label="Student" current={student} items={people} choose={selectStudent} />
+        )}
+        {view === 'session' && session && (
+          <div className="ar-session">
+            <span className="ar-label">Session · Bahrain time</span>
+            <div className="ar-actions">
+              <button
+                disabled={!sessions[index + 1]}
+                aria-label="Previous session"
+                onClick={() => switchSession(sessions[index + 1].id)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <select
+                aria-label="Change session"
+                value={session.id}
+                onChange={(e) => switchSession(e.target.value)}
+              >
+                {sessions.map((s, i) => (
+                  <option key={s.id} value={s.id}>
+                    {i === 0 ? 'Latest · ' : ''}
+                    {formatDay(s.date)}
+                  </option>
+                ))}
+              </select>
+              <button
+                disabled={!index}
+                aria-label="Next session"
+                onClick={() => switchSession(sessions[index - 1].id)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {error ? (
+        <Failure
+          message={error}
+          retry={() => {
+            fail('')
+            reload(retry + 1)
+          }}
+        />
+      ) : !data ? (
+        <Loading />
+      ) : (
+        <>
+          {course && !course.count && <p>No current enrollment. Saved attendance remains available.</p>}
+          {sessions.length > 0 && (!byPerson || student) && (
+            <Summary rows={entries.map((e) => e.row)} label={summary} status={status} select={selectStatus} />
+          )}
+          <div
+            className="ar-tabs"
+            ref={nav}
+            aria-label="Attendance views"
+            role="group"
+            style={{ '--tab': views.findIndex(([k]) => k === view) }}
+          >
+            {views.map(([key, label, Icon]) => (
+              <button
+                key={key}
+                aria-current={view === key ? 'page' : undefined}
+                onClick={() => change({ view: key })}
+              >
+                <Icon size={17} />
+                {label}
+              </button>
+            ))}
+          </div>
+          {invalid ? (
+            <p role="alert">Choose an end date on or after the start date.</p>
+          ) : !sessions.length ? (
+            <Empty
+              icon="records"
+              title={hasRange ? 'No sessions in this selection' : 'No attendance sessions yet'}
+              action={
+                hasRange && (
+                  <button onClick={() => change({ period: '', from: '', to: '' })}>Show all dates</button>
+                )
+              }
+            >
+              Take attendance in My Classes to start a class history.
+            </Empty>
+          ) : byPerson && !student ? (
+            <Empty icon="personal" title="Select a student">
+              Search above to review an individual attendance history.
+            </Empty>
+          ) : (
+            <section className="ar-box ar-results" key={view} style={{ '--ar-slide': direction * 7 + 'px' }}>
+              <div className="ar-line">
+                <div key={byPerson ? student.id : session.id} className="ar-heading">
+                  <h2>{byPerson ? student.name : matrix ? 'Attendance matrix' : formatDay(session.date)}</h2>
+                  <p>
+                    {byPerson
+                      ? course.code + ' · ' + entries.length + ' recorded sessions'
+                      : matrix
+                        ? sessions.length + ' sessions · Latest first'
+                        : context(session)}
+                  </p>
+                </div>
+                <button
+                  className="ar-export"
+                  disabled={!filtered.length}
+                  onClick={() =>
+                    download(
+                      course,
+                      view,
+                      selected,
+                      filtered,
+                      students,
+                      matches,
+                      [periods[period], from, to].filter(Boolean).join(' · '),
+                    )
+                  }
+                >
+                  <Download size={16} />
+                  Export CSV
+                </button>
+              </div>
+              <div className="ar-toolbar">
+                {!byPerson && <SearchBox value={q} onChange={(value) => change({ q: value }, true)} />}
+                <select
+                  aria-label="Filter status"
+                  value={status}
+                  onChange={(e) => change({ status: e.target.value })}
+                >
+                  <option value="all">All statuses</option>
+                  {statuses.map((k) => (
+                    <option key={k} value={k}>
+                      {k[0].toUpperCase() + k.slice(1)}
+                    </option>
+                  ))}
+                </select>
+
+                <button disabled={!q && status === 'all'} onClick={clear}>
+                  Clear filters
+                </button>
+                <span role="status">
+                  {count} {matrix ? 'students' : 'records'}
+                </span>
+              </div>
+              {!count ? (
+                <Empty
+                  icon="search"
+                  title={
+                    q && !byPerson
+                      ? 'No matching students'
+                      : !entries.length
+                        ? 'No recorded marks'
+                        : 'No records match your filters'
+                  }
+                >
+                  Only saved marks are counted. A missing mark is never counted as an absence.
+                </Empty>
+              ) : (
+                <>
+                  {matrix ? (
+                    <Matrix
+                      sessions={sessions}
+                      course={course}
+                      people={students.slice(page * size, page * size + size)}
+                      match={matches}
+                      edit={edit}
+                      selectStudent={selectStudent}
+                    />
+                  ) : (
+                    <RecordsTable
+                      key={byPerson ? student.id : session.id}
+                      entries={filtered.slice(page * size, page * size + size)}
+                      history={byPerson}
+                      edit={edit}
+                      selectStudent={selectStudent}
+                    />
+                  )}
+                  <Pager page={page} size={size} count={count} change={change} />
+                </>
+              )}
+            </section>
+          )}
+          {record && <Editor record={record} course={course} save={save} close={() => edit(null)} />}
+        </>
+      )}
+    </>
+  )
+}

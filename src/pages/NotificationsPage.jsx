@@ -115,6 +115,8 @@ export default function NotificationsPage({ user, unreadCount }) {
                   const link =
                     n.link?.startsWith('/') &&
                     !n.link.startsWith('//') &&
+                    !/^\/(check-in|class-chat|attendance\/session|admin\/classrooms\/[^/]+\/qr)(?:[/?]|$)/.test(n.link) &&
+                    !(user.role !== 'student' && n.link === '/attendance/me') &&
                     !(user.role === 'student' && n.link === '/my-bookings') &&
                     n.link
                   const Icon =
