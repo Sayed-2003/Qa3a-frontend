@@ -1,3 +1,6 @@
+import PhotoPicker from '../admin/PhotoPicker'
+import { usePhotos } from '../admin/usePhotos'
+import PhotoGallery from '../components/PhotoGallery'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Plus, Minus } from 'lucide-react'
@@ -14,6 +17,7 @@ function Roster({ people, course, close, save }) {
     [query, search] = useState(''),
     [teacherQ, find] = useState('')
   const [ids, enroll] = useState(() => new Set(course.students?.map((s) => s._id)))
+  const photos = usePhotos(course)
   const [dirty, mark] = useState(false)
   const instructors = people.filter((p) => p.role === 'instructor' && p.isActive)
   const available = people.filter(
@@ -31,10 +35,12 @@ function Roster({ people, course, close, save }) {
     <Sheet
       wide
       title={course._id ? 'Edit class' : 'Create class'}
-      dirty={dirty}
+      dirty={dirty || photos.dirty}
       disabled={selected.some((p) => !p.isActive || p.role !== 'student')}
       close={close}
-      save={() => save({ name, code, instructor: teacher, students: [...ids] })}
+      save={async () =>
+        save({ name, code, instructor: teacher, students: [...ids], ...(await photos.save()) })
+      }
       label={course._id ? 'Save roster' : 'Create class'}
       success="Class saved."
     >
@@ -79,6 +85,7 @@ function Roster({ people, course, close, save }) {
           </select>
         </label>
       </div>
+      <PhotoPicker photos={photos} />
       <h3>Student enrollment</h3>
       <input
         type="search"
@@ -170,7 +177,16 @@ export default function ManageClassesPage() {
                 )}
                 columns={[
                   ['Code', (r) => <span className="ad-tag">{r.code}</span>, (r) => r.code],
-                  ['Class', (r) => r.name, (r) => r.name],
+                  [
+                    'Class',
+                    (r) => (
+                      <>
+                        <PhotoGallery record={r} single />
+                        {r.name}
+                      </>
+                    ),
+                    (r) => r.name,
+                  ],
                   ['Instructor', (r) => <Person user={r.instructor} />, (r) => r.instructor?.username],
                   ['Enrolled', (r) => r.students.length, (r) => r.students.length],
                   [

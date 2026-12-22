@@ -75,7 +75,7 @@ body {
   margin: 6px 0 0;
   font-size: 0.975rem;
 }
-.page-heading + * {
+.app-shell:not(.app-shell--auth) .page-heading + * {
   animation: rise var(--enter) var(--ease) 38ms backwards;
 }
 .sheet,

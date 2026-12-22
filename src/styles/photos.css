@@ -1,0 +1,158 @@
+.course-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+  gap: var(--gap);
+}
+.course-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.course-card strong {
+  color: var(--primary-strong);
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.course-card h2 {
+  margin: 0 0 8px;
+}
+.course-card .btn {
+  margin-top: auto;
+}
+.photo-picker {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr));
+  gap: 10px;
+}
+.photo-grid > div {
+  position: relative;
+  background: var(--surface-2);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.photo-grid > div:first-child {
+  border-color: var(--brand-500);
+}
+.photo-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.45;
+  object-fit: cover;
+}
+.app-shell .photo-grid button {
+  width: 100%;
+  border: none;
+  padding: 4px;
+  font-size: 13px;
+  border-radius: 0;
+}
+.app-shell .photo-grid button:disabled {
+  opacity: 1;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.app-shell .photo-grid .photo-remove {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  border-radius: 50%;
+  width: 34px;
+  min-height: 34px;
+  background: white;
+  color: var(--danger);
+}
+.class-photos {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: 14px;
+  aspect-ratio: 1.8;
+  width: 100%;
+  margin-block-end: 16px;
+}
+.class-photos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.class-photos-detail {
+  height: clamp(210px, 40vh, 460px);
+  aspect-ratio: auto;
+  background: var(--ink-900);
+  color: white;
+}
+.class-photos-detail img {
+  object-fit: contain;
+}
+.ad-table .class-photos {
+  width: min(100%, 104px);
+  margin-bottom: 6px;
+  border-radius: 8px;
+}
+.photo-controls {
+  position: absolute;
+  inset: auto auto 10px 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  background: rgb(8 22 50 / 84%);
+  border-radius: 30px;
+  color: white;
+  direction: ltr;
+}
+.app-shell .photo-controls button {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  width: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: white;
+  box-shadow: none;
+}
+.app-shell .photo-controls button:hover:not(:disabled) {
+  background: #ffffff33;
+  color: white;
+  transform: none;
+}
+.app-shell .photo-controls button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+}
+.photo-controls span {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ad-room .room-cover,
+.ad-sheet .room-cover,
+.ad-thumb .room-cover {
+  margin: 0;
+}
+@media (max-width: 740px) {
+  .app-shell .photo-controls button {
+    width: 44px;
+    min-height: 44px;
+  }
+}

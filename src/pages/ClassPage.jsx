@@ -1,3 +1,4 @@
+import PhotoGallery from "../components/PhotoGallery"
 import ClassAttendance from "../components/ClassAttendance"
 import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
@@ -41,6 +42,7 @@ export default function ClassPage({ user }) {
       {course && (
         <>
           <h1>{course.code} &middot; {course.name}</h1>
+          <PhotoGallery record={course} detail />
           <p className="page-intro">Instructor: {course.instructor?.username}</p>
           {user.role === "instructor" && <ClassAttendance course={course} />}
           <VideoCallsPage user={user} classId={course._id} />

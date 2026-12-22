@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react'
+import PhotoPicker from '../admin/PhotoPicker'
+import { usePhotos } from '../admin/usePhotos'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Plus, Monitor, Presentation, Projector, Snowflake, SquarePen, ImagePlus } from 'lucide-react'
+import { Plus, Monitor, Presentation, Projector, Snowflake, SquarePen } from 'lucide-react'
 import { PageHeader, Status, Segments } from '../components/Workspace'
 import RoomCover from '../components/RoomCover'
 import { EQUIPMENT } from '../utils/equipment'
@@ -12,7 +14,6 @@ import {
   getClassrooms,
   setClassroomStatus,
   updateClassroom,
-  uploadClassroomImage,
 } from '../services/classroomService'
 import { Table, Records, Filters, Sheet } from '../admin/ui'
 import { matches, distinct } from '../admin/data'
@@ -51,21 +52,11 @@ function Editor({ room, close, update }) {
     capacity: room.capacity || '',
     building: room.building || '',
     floor: room.floor ?? '',
-    image: room.image || '',
     equipment: room.equipment || {},
     description: room.description || '',
   }))
-  const [file, upload] = useState(null),
-    [preview, show] = useState(''),
-    [error, fail] = useState(''),
-    [progress, track] = useState(0),
-    [dirty, mark] = useState(false)
-  useEffect(
-    () => () => {
-      if (preview) URL.revokeObjectURL(preview)
-    },
-    [preview],
-  )
+  const photos = usePhotos(room)
+  const [dirty, mark] = useState(false)
   function change(k, v) {
     set({ ...form, [k]: v })
     mark(true)
@@ -73,38 +64,25 @@ function Editor({ room, close, update }) {
   function field(k) {
     return { value: form[k], onChange: (e) => change(k, e.target.value) }
   }
-  function photo(f) {
-    if (f && (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type) || f.size > 5 * 1024 * 1024)) {
-      fail('Choose a JPEG, PNG or WebP up to 5 MB.')
-      return
-    }
-    fail('')
-    upload(f)
-    show(f ? URL.createObjectURL(f) : '')
-    change('image', '')
-    track(0)
-  }
   async function save() {
-    if (error) throw Error(error)
     const data = {
+      ...(await photos.save()),
       ...form,
       capacity: Number(form.capacity),
       floor: form.floor === '' ? null : Number(form.floor),
     }
-    if (file) data.image = (await uploadClassroomImage(file, track)).url
     update(room._id ? await updateClassroom(room._id, data) : await createClassroom(data))
   }
   return (
     <Sheet
       title={room._id ? 'Edit classroom' : 'Add classroom'}
       save={save}
-      dirty={dirty}
-      disabled={!!error}
+      dirty={dirty || photos.dirty}
       label={room._id ? 'Save changes' : 'Add classroom'}
       close={close}
       success="Classroom saved."
     >
-      <Room room={{ ...form, status: room.status || 'active', image: preview || form.image }} />
+      <Room room={{ ...form, status: room.status || 'active', images: photos.items.map((p) => p.src) }} />
       <div className="ad-fields">
         <label>
           Classroom name *<input required {...field('name')} />
@@ -120,39 +98,7 @@ function Editor({ room, close, update }) {
           Capacity *<input type="number" required min={1} {...field('capacity')} />
         </label>
       </div>
-      <label
-        className="ad-upload"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault()
-          if (e.dataTransfer.files.length) photo(e.dataTransfer.files[0])
-        }}
-      >
-        <ImagePlus /> Drop or choose a photo · 5 MB max
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => {
-            if (e.target.files.length) photo(e.target.files[0])
-            e.target.value = ''
-          }}
-        />
-      </label>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {(file || form.image || error) && (
-        <button type="button" onClick={() => photo(null)}>
-          Remove photo
-        </button>
-      )}
-      {file && (
-        <small>
-          {file.name} {progress > 0 && ' · Uploaded ' + progress + '%'}
-        </small>
-      )}
+      <PhotoPicker photos={photos} />
       <label>
         Description
         <textarea {...field('description')} />
@@ -285,7 +231,7 @@ export default function ManageClassroomsPage() {
                     'Classroom',
                     (r) => (
                       <div className="ad-thumb">
-                        <RoomCover room={r} />
+                        <RoomCover room={r} single />
                         {r.name}
                       </div>
                     ),

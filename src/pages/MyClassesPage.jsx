@@ -1,3 +1,4 @@
+import PhotoGallery from "../components/PhotoGallery"
 import { Link } from "react-router"
 import { useEffect, useState } from "react"
 import { BookOpen, Users } from "lucide-react"
@@ -23,12 +24,12 @@ function MyClassesPage({ user }) {
       {classes.length === 0 ? (
         <div className="empty-state">You have not been assigned to any classes yet.</div>
       ) : (
-        <div className="dashboard-cards">
+        <div className="course-list">
           {classes.map((oneClass) => (
-            <section className="dashboard-card" key={oneClass._id}>
-              <span className="stat-icon"><BookOpen size={20} /></span>
-              <h3>{oneClass.code}</h3>
-              <p className="dashboard-number">{oneClass.name}</p>
+            <section className="course-card" key={oneClass._id}>
+              {oneClass.images?.length ? <PhotoGallery record={oneClass} /> : <span className="stat-icon"><BookOpen size={20} /></span>}
+              <strong>{oneClass.code}</strong>
+              <h2>{oneClass.name}</h2>
               <p>Instructor: {oneClass.instructor?.username || "-"}</p>
               {user.role !== "student" && (
                 <p><Users size={15} /> {oneClass.students?.length || 0} students enrolled</p>

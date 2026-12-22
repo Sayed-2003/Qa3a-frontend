@@ -37,6 +37,15 @@ const ClassPage = lazy(() => import("./pages/ClassPage"))
 const VideoRoomPage = lazy(() => import("./pages/VideoRoomPage"))
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"))
 
+// Keep the current page visible while a lazy route loads its code.
+function PageRoutes({ children }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Routes>{children}</Routes>
+    </Suspense>
+  )
+}
+
 function App() {
   useRouteMotion()
   const [user, setUser] = useState(getUserFromToken)
@@ -96,7 +105,12 @@ function App() {
   }
 
   return (
-    <div data-role={user?.role} className={user ? "app-shell app-shell--auth" : "app-shell"} inert={!!entrance}>
+    <div
+      data-role={user?.role}
+      data-room-transition={location.state?.roomTransition || undefined}
+      className={user ? "app-shell app-shell--auth" : "app-shell"}
+      inert={!!entrance}
+    >
       {entrance && (
         <SignInDoor
           entrance={entrance}
@@ -105,7 +119,7 @@ function App() {
         />
       )}
       <Navbar unreadCount={unreadCount} user={user} handleLogout={handleLogout} />
-      <Routes>
+      <PageRoutes>
         <Route path="/" element={<Homepage user={user} />} />
         <Route path="/sign-up" element={user ? <Navigate to="/dashboard" /> : <SignupPage />} />
         <Route path="/sign-in" element={user ? <Navigate to={location.state?.from || "/"} replace /> : <SignInPage onSignIn={handleSignIn} />} />
@@ -156,7 +170,7 @@ function App() {
           path="/admin/classrooms"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <Suspense fallback={<Loading />}><ManageClassroomsPage /></Suspense>
+              <ManageClassroomsPage />
             </ProtectedRoute>
           }
         />
@@ -164,7 +178,7 @@ function App() {
           path="/admin/classrooms/:classroomId/qr"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <Suspense fallback={<Loading />}><ClassroomQrPage /></Suspense>
+              <ClassroomQrPage />
             </ProtectedRoute>
           }
         />
@@ -188,7 +202,7 @@ function App() {
           path="/admin/analytics"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <Suspense fallback={<Loading />}><AnalyticsPage /></Suspense>
+              <AnalyticsPage />
             </ProtectedRoute>
           }
         />
@@ -196,7 +210,7 @@ function App() {
           path="/admin/users"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <Suspense fallback={<Loading />}><ManageUsersPage user={user} /></Suspense>
+              <ManageUsersPage user={user} />
             </ProtectedRoute>
           }
         />
@@ -204,7 +218,7 @@ function App() {
           path="/admin/classes"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <Suspense fallback={<Loading />}><ManageClassesPage /></Suspense>
+              <ManageClassesPage />
             </ProtectedRoute>
           }
         />
@@ -212,7 +226,7 @@ function App() {
           path="/admin/bookings"
           element={
             <ProtectedRoute user={user} allowedRoles={["admin"]}>
-              <Suspense fallback={<Loading />}><BookingApprovalsPage /></Suspense>
+              <BookingApprovalsPage />
             </ProtectedRoute>
           }
         />
@@ -236,7 +250,7 @@ function App() {
           path="/classes/:classId"
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
-              <Suspense fallback={<Loading />}><ClassPage key={location.pathname} user={user} /></Suspense>
+              <ClassPage key={location.pathname} user={user} />
             </ProtectedRoute>
           }
         />
@@ -245,7 +259,7 @@ function App() {
           path="/calls/:roomId"
           element={
             <ProtectedRoute user={user} allowedRoles={["student", "instructor"]}>
-              <Suspense fallback={<Loading />}><VideoRoomPage key={location.pathname} user={user} /></Suspense>
+              <VideoRoomPage key={location.pathname} user={user} />
             </ProtectedRoute>
           }
         />
@@ -257,7 +271,7 @@ function App() {
             </ProtectedRoute>
           }
         />
-      </Routes>
+      </PageRoutes>
     </div>
   );
 }
