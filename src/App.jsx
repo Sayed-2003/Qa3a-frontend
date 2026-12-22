@@ -22,7 +22,7 @@ import CheckInPage from "./pages/CheckInPage"
 import SessionAttendancePage from "./pages/SessionAttendancePage"
 import ClassChatPage from "./pages/ClassChatPage"
 import NotificationsPage from "./pages/NotificationsPage"
-import MyClassesPage from "./pages/MyClassesPage"
+
 import Loading from "./components/Loading"
 import { getUserFromToken, logout } from "./services/authService"
 import { fetchMyNotifications } from "./services/notificationService"
@@ -33,6 +33,7 @@ const ManageUsersPage = lazy(() => import("./pages/ManageUsersPage"))
 const ManageClassesPage = lazy(() => import("./pages/ManageClassesPage"))
 const BookingApprovalsPage = lazy(() => import("./pages/BookingApprovalsPage"))
 const ClassroomQrPage = lazy(() => import("./pages/ClassroomQrPage"))
+const MyClassesPage = lazy(() => import("./pages/MyClassesPage"))
 const ClassPage = lazy(() => import("./pages/ClassPage"))
 const VideoRoomPage = lazy(() => import("./pages/VideoRoomPage"))
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"))
